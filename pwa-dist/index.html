@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head><link rel='manifest' href='manifest.json'><meta name='theme-color' content='#000000'><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>console.log('SW registered')).catch(err=>console.log('SW failed',err))})}</script><link rel='manifest' href='manifest.json'><meta name='theme-color' content='#000000'><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>console.log('SW registered')).catch(err=>console.log('SW failed',err))})}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Catalog Builder Pro - Modular</title>
+    
+    <!-- FONTS -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+    
+    <!-- LIBRARIES -->
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: { 'brand-dark': '#0f172a', 'brand-accent': '#3b82f6', 'paper': '#ffffff' }, 
+            fontFamily: { sans: ["Inter", "sans-serif"], mono: ["JetBrains Mono", "monospace"] },
+            screens: { 'print': {'raw': 'print'} }
+          }
+        }
+      };
+    </script>
+    <style>
+    body, html { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #f8fafc; }
+    .a4-wrapper { width: 794px; min-height: 1123px; margin: 0 auto; background: white; position: relative; }
+    .print-only { display: none; }
+    .print-header-svg { display: none; }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      
+      .drop-zone { transition: all 0.2s; }
+      .drop-zone.active { background-color: rgba(59, 130, 246, 0.1); border: 2px dashed #3b82f6; }
+      
+      .block-hover-controls { opacity: 0; transition: opacity 0.1s; pointer-events: none; }
+      .block-wrapper:hover .block-hover-controls { opacity: 1; pointer-events: auto; }
+      
+            @media print {
+                @page { size: A4 portrait; margin: 0 !important; }
+
+                html, body, #root, main, .a4-wrapper, .app-root {
+                        width: 100% !important;
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: white !important;
+                        overflow: visible !important;
+                }
+
+                .app-root {
+                    display: block !important;
+                }
+
+                /* Ensure ONLY print-only content participates in pagination */
+                .app-root > * { display: none !important; }
+                .app-root .print-only { display: block !important; }
+
+                body.printing .app-root > * { display: none !important; }
+                body.printing .app-root .print-only { display: block !important; }
+                body.printing .print-only { display: block !important; }
+
+                aside, .no-print, .sidebar, .screen-only { display: none !important; }
+                .print-only { display: block !important; }
+
+                .zoom-reset-print { 
+                    transform: none !important; 
+                    margin: 0 !important; 
+                    padding: 0 !important; 
+                    width: 100% !important;
+                    display: block !important;
+                }
+
+                .print-pages {
+                    width: 210mm;
+                    margin: 0 auto;
+                    padding: 0;
+                }
+
+                .sheet-wrapper {
+                    width: 206mm !important;
+                    height: 290mm !important;
+                    margin: 0 auto !important;
+                    padding: 0 !important;
+                    page-break-after: always !important;
+                    break-after: page !important;
+                    page-break-inside: avoid !important;
+                    break-inside: avoid !important;
+                    overflow: hidden !important;
+                    border: none !important;
+                    position: relative !important;
+                    background: white !important;
+                    display: flex !important;
+                    justify-content: center !important;
+                    align-items: center !important;
+                }
+
+                .sheet-wrapper:last-child {
+                    page-break-after: auto !important;
+                    break-after: auto !important;
+                }
+
+                .print-page-content {
+                    width: 210mm !important;
+                    height: 297mm !important;
+                    margin: 0 auto !important;
+                    padding: 0 !important;
+                    box-sizing: border-box !important;
+                    overflow: visible !important;
+                    display: block !important;
+                }
+
+                .print-scale {
+                    transform: scale(0.92) !important;
+                    transform-origin: center center !important;
+                    width: 210mm !important;
+                    height: 297mm !important;
+                }
+
+                .a4-wrapper { 
+                    width: 210mm !important; 
+                    height: 297mm !important;
+                    min-height: 297mm !important;
+                        box-shadow: none !important; 
+                        border: none !important; 
+                    margin: 0 auto !important;
+                    transform: scale(1.055) !important;
+                    transform-origin: top center !important;
+                }
+
+                .block-hover-controls { display: none !important; }
+
+                .print-header-svg { display: block !important; }
+
+                .header-print-text {
+                    color: #ffffff !important;
+                    -webkit-text-fill-color: #ffffff !important;
+                    text-shadow: 0 0 1px #000, 0 0 2px #000;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+
+                /* Ensure exported-field (converted form elements) are visible */
+                .exported-field {
+                    display: block !important;
+                    visibility: visible !important;
+                    opacity: 1 !important;
+                    color: inherit !important;
+                    font-size: inherit !important;
+                    font-family: inherit !important;
+                    line-height: inherit !important;
+                    white-space: pre-wrap !important;
+                    word-wrap: break-word !important;
+                }
+
+                /* Grid gallery items must expand to show text */
+                .grid > div {
+                    overflow: visible !important;
+                }
+                
+                /* Ensure Grid Gallery text containers are visible */
+                .grid > div > div:not([class*="aspect"]) {
+                    display: block !important;
+                    visibility: visible !important;
+                    opacity: 1 !important;
+                    overflow: visible !important;
+                }
+
+                input, textarea {
+                    display: block !important;
+                    visibility: visible !important;
+                    opacity: 1 !important;
+                    color: inherit !important;
+                    -webkit-text-fill-color: currentColor !important;
+                    background: transparent !important;
+                    border: none !important;
+                    width: 100% !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    height: auto !important;
+                    font-size: inherit !important;
+                    font-family: inherit !important;
+                    line-height: inherit !important;
+                }
+
+                /* Hide file inputs specifically in print (prevents "Choose file" overlay) */
+                input[type="file"] { display: none !important; }
+
+                /* Hide form elements inside no-print areas */
+                .no-print input,
+                .no-print textarea {
+                    display: none !important;
+                }
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root" class="h-full w-full flex flex-col"></div>
+
+    <script type="text/babel" data-presets="env,react">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // --- UTILS ---
+    const generateId = () => Math.random().toString(36).substr(2, 9);
+    
+    const optimizeImage = (file, maxSize = 1600, quality = 0.85) => {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                let w = img.width, h = img.height;
+                if (w > h && w > maxSize) { h *= maxSize/w; w = maxSize; }
+                else if (h > maxSize) { w *= maxSize/h; h = maxSize; }
+                const cvs = document.createElement('canvas');
+                cvs.width = w; cvs.height = h;
+                const ctx = cvs.getContext('2d');
+                ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,w,h);
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(cvs.toDataURL('image/jpeg', quality));
+                URL.revokeObjectURL(url);
+            };
+            img.onerror = reject;
+            img.src = url;
+        });
+    };
+
+    // --- COMPONENTS ---
+    const Icon = ({ name, className = "", size=20 }) => <span className={`material-symbols-outlined select-none ${className}`} style={{fontSize:`${size}px`}}>{name}</span>;
+
+    const EditableText = ({ value, onChange, className = "", placeholder = "Type here...", multiline = false, rows = 1, align = "left" }) => {
+        const ref = useRef(null);
+        const [suggestions, setSuggestions] = React.useState([]);
+        const [showSuggest, setShowSuggest] = React.useState(false);
+        useEffect(() => { 
+            if (multiline && ref.current) { 
+                ref.current.style.height = 'auto'; 
+                ref.current.style.height = ref.current.scrollHeight + 'px'; 
+            } 
+        }, [value, multiline]);
+        // 入力履歴管理
+        const key = 'suggest_' + (placeholder || 'default');
+        useEffect(() => {
+            try {
+                const arr = JSON.parse(localStorage.getItem(key) || '[]');
+                setSuggestions(arr.filter(v => v && typeof v === 'string' && v !== value));
+            } catch { setSuggestions([]); }
+        }, [value, key]);
+        const saveHistory = (val) => {
+            if (!val) return;
+            let arr = [];
+            try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+            if (!arr.includes(val)) {
+                arr.unshift(val);
+                if (arr.length > 20) arr = arr.slice(0, 20);
+                localStorage.setItem(key, JSON.stringify(arr));
+            }
+        };
+        const handleChange = (val) => {
+            onChange(val);
+            saveHistory(val);
+        };
+        const baseCls = `bg-transparent border-none outline-none p-0 m-0 w-full resize-none placeholder-gray-300 focus:placeholder-gray-200 focus:bg-blue-50/50 rounded transition-colors ${className}`;
+        const SuggestList = () => showSuggest && suggestions.length ? (
+            <div className="absolute z-50 bg-white border rounded shadow text-xs mt-1 left-0 right-0 max-h-32 overflow-auto">
+                {suggestions.map((s, i) => (
+                    <div key={i} className="px-2 py-1 hover:bg-blue-50 cursor-pointer" onMouseDown={() => { handleChange(s); setShowSuggest(false); }}>{s}</div>
+                ))}
+            </div>
+        ) : null;
+        if (multiline) return (
+            <div className="relative">
+                <textarea ref={ref} value={value} onChange={e => handleChange(e.target.value)} placeholder={placeholder} rows={rows} className={baseCls} style={{textAlign: align}} onFocus={()=>setShowSuggest(true)} onBlur={()=>setTimeout(()=>setShowSuggest(false),100)} />
+                <SuggestList />
+            </div>
+        );
+        return (
+            <div className="relative">
+                <input type="text" value={value} onChange={e => handleChange(e.target.value)} placeholder={placeholder} className={baseCls} style={{textAlign: align}} onFocus={()=>setShowSuggest(true)} onBlur={()=>setTimeout(()=>setShowSuggest(false),100)} />
+                <SuggestList />
+            </div>
+        );
+    };
+
+    const EditableImage = ({ src, onUpdate, className = "", placeholder="Drop Image", maxSize = 1600, quality = 0.85 }) => {
+        const [drag, setDrag] = useState(false);
+        const [busy, setBusy] = useState(false);
+        const ref = useRef(null);
+
+        const handleFiles = async (files) => {
+            if (files?.[0] && files[0].type.startsWith('image/')) {
+                setBusy(true);
+                try { onUpdate(await optimizeImage(files[0], maxSize, quality)); } catch (e) { alert("Failed"); } finally { setBusy(false); }
+            }
+        };
+
+        // 画像上でもドロップ可能にするため、img要素にもイベントを付与
+        return (
+            <div className={`relative group bg-slate-100 overflow-hidden cursor-pointer ${className}`}
+                style={{width:'100%',height:'100%'}} 
+                onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDrag(true); }}
+                onDragLeave={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); }}
+                onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); handleFiles(e.dataTransfer.files); }}
+                onClick={() => !busy && ref.current?.click()}>
+                <input type="file" ref={ref} className="hidden" accept="image/*" onChange={e => handleFiles(e.target.files)} />
+                {src ? (
+                    <img 
+                        src={src} 
+                        className={`w-full h-full object-contain pointer-events-auto transition-transform ${drag ? 'scale-110 blur-sm' : ''} ${busy ? 'opacity-50 grayscale' : ''}`}
+                        style={{objectFit:'contain',width:'100%',height:'100%'}} 
+                        alt=""
+                        draggable={false}
+                        onDragOver={e => { e.preventDefault(); e.stopPropagation(); setDrag(true); }}
+                        onDragLeave={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); }}
+                        onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); handleFiles(e.dataTransfer.files); }}
+                    />
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center text-slate-300 border-2 border-dashed border-slate-200" style={{width:'100%',height:'100%'}}>
+                        <div className="text-center w-full h-full flex items-center justify-center">
+                            <Icon name="image" size={32} className="block mx-auto mb-1"/>
+                            <span className="text-[10px] font-bold uppercase">{placeholder}</span>
+                        </div>
+                    </div>
+                )}
+                <div className={`absolute inset-0 flex flex-col items-center justify-center bg-blue-500/20 text-white transition-opacity duration-200 pointer-events-none ${drag ? 'opacity-100' : 'opacity-0'}`}></div>
+            </div>
+        );
+    };
+
+    // --- BLOCK DEFINITIONS ---
+    const BLOCKS = {
+        header: {
+            name: "Page Header",
+            icon: "view_headline",
+            defaultData: { brand: "BRAND", product: "PRODUCT NAME" },
+            render: ({ data, update }) => (
+                <div className="relative overflow-hidden flex flex-col justify-center print:overflow-visible print:h-[56px] h-14 min-h-[56px] max-h-[56px]">
+                    {/* Print Preview Background (SVG) */}
+                    <svg className="print-header-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{position:"absolute", inset:0, width:"100%", height:"100%"}}>
+                        <rect x="0" y="0" width="100" height="100" fill="#0f172a" />
+                    </svg>
+                    {/* Standard Background for screen */}
+                    <div className="absolute inset-0 bg-[#0f172a] print:hidden"></div>
+                    {/* Content */}
+                    <div className="relative z-10 flex items-center justify-between px-8 text-white w-full h-full print:h-[56px]">
+                        <div className="flex items-center w-full gap-4">
+                            <div className="flex-1"><EditableText align="right" value={data.brand} onChange={v=>update({brand:v})} className="text-lg font-bold tracking-[0.2em] uppercase text-white/90 placeholder-white/30 header-print-text" /></div>
+                            <div className="w-px h-[40px] bg-white/30 hidden print:hidden"></div>
+                            <div className="flex-1"><EditableText value={data.product} onChange={v=>update({product:v})} className="text-lg font-bold tracking-[0.2em] uppercase text-white placeholder-white/30 header-print-text" /></div>
+                        </div>
+                    </div>
+                </div>
+            )
+        },
+        hero: {
+            name: "Hero Section",
+            icon: "crop_original",
+            defaultData: { img: "https://picsum.photos/seed/hero/900/600", title: "Feature Title", desc: "Description text goes here." },
+            render: ({ data, update }) => (
+                <div className="px-8 py-2">
+                    <div className="w-[80%] mx-auto aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden mb-1.5 shadow-sm border border-slate-200 flex items-center justify-center">
+                        <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={1600} quality={0.85} />
+                    </div>
+                    <div>
+                        <EditableText value={data.title} onChange={v=>update({title:v})} className="text-xl font-bold text-slate-800 mb-0.5" />
+                        <EditableText value={data.desc} onChange={v=>update({desc:v})} multiline className="text-sm text-slate-500 max-w-2xl" />
+                    </div>
+                </div>
+            )
+        },
+        split: {
+            name: "Split Feature",
+            icon: "vertical_split",
+            defaultData: { img: "https://picsum.photos/seed/split/600/600", title: "Detail View", items: [{l:"Dimension",v:"100x100"}, {l:"Weight",v:"500g"}, {l:"Material",v:"Alloy"}] },
+            render: ({ data, update }) => {
+                // タイトル・テキストテンプレート管理
+                const [titleTemplates, setTitleTemplates] = React.useState(() => {
+                    try { return JSON.parse(localStorage.getItem('splitTitleTemplates') || '[]'); } catch { return []; }
+                });
+                const [textTemplates, setTextTemplates] = React.useState(() => {
+                    try { return JSON.parse(localStorage.getItem('splitTextTemplates') || '[]'); } catch { return []; }
+                });
+                const saveTitleTemplate = () => {
+                    const name = window.prompt('タイトルテンプレート名を入力してください');
+                    if (!name) return;
+                    const newTemplates = [...titleTemplates, { name, value: data.title }];
+                    setTitleTemplates(newTemplates);
+                    localStorage.setItem('splitTitleTemplates', JSON.stringify(newTemplates));
+                    alert('タイトルテンプレートを保存しました');
+                };
+                const applyTitleTemplate = (value) => { if (!value) return; update({ title: value }); };
+                const deleteTitleTemplate = (idx) => {
+                    if (!window.confirm('このタイトルテンプレートを削除しますか？')) return;
+                    const newTemplates = titleTemplates.filter((_, i) => i !== idx);
+                    setTitleTemplates(newTemplates);
+                    localStorage.setItem('splitTitleTemplates', JSON.stringify(newTemplates));
+                };
+                const saveTextTemplate = () => {
+                    const name = window.prompt('テキストテンプレート名を入力してください');
+                    if (!name) return;
+                    const newTemplates = [...textTemplates, { name, value: data.desc || '' }];
+                    setTextTemplates(newTemplates);
+                    localStorage.setItem('splitTextTemplates', JSON.stringify(newTemplates));
+                    alert('テキストテンプレートを保存しました');
+                };
+                const applyTextTemplate = (value) => { if (!value) return; update({ desc: value }); };
+                const deleteTextTemplate = (idx) => {
+                    if (!window.confirm('このテキストテンプレートを削除しますか？')) return;
+                    const newTemplates = textTemplates.filter((_, i) => i !== idx);
+                    setTextTemplates(newTemplates);
+                    localStorage.setItem('splitTextTemplates', JSON.stringify(newTemplates));
+                };
+                const splitRef = useRef(null);
+                return (
+                    <div ref={splitRef} className="px-8 py-1.5 flex gap-3 items-start">
+                        <div className="flex-1 aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden border border-slate-200 self-start flex items-center justify-center">
+                            <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={1000} quality={0.75} />
+                        </div>
+                        <div className="flex-1 flex flex-col">
+                            {/* タイトルテンプレ */}
+                            <div className="flex gap-2 mb-1 no-print">
+                                <button onClick={saveTitleTemplate} className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold border border-green-200 hover:bg-green-200">タイトルをテンプレ保存</button>
+                                <div className="relative">
+                                    <button className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold border border-blue-200 hover:bg-blue-200">タイトル挿入 ▼</button>
+                                    <div className="absolute left-0 top-full bg-white border rounded shadow z-10 min-w-[160px] mt-1" style={{display:titleTemplates.length?'block':'none'}}>
+                                        {titleTemplates.map((tpl, idx) => (
+                                            <div key={idx} className="flex items-center justify-between px-2 py-1 hover:bg-blue-50 cursor-pointer">
+                                                <span onClick={()=>applyTitleTemplate(tpl.value)}>{tpl.name}</span>
+                                                <button onClick={()=>deleteTitleTemplate(idx)} className="ml-2 text-red-400 hover:text-red-600 text-xs">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            <EditableText value={data.title} onChange={v=>update({title:v})} className="text-lg font-bold text-slate-800 mb-1.5 shrink-0" />
+                            {/* テキストテンプレ */}
+                            <div className="flex gap-2 mb-1 no-print">
+                                <button onClick={saveTextTemplate} className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold border border-green-200 hover:bg-green-200">テキストをテンプレ保存</button>
+                                <div className="relative">
+                                    <button className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold border border-blue-200 hover:bg-blue-200">テキスト挿入 ▼</button>
+                                    <div className="absolute left-0 top-full bg-white border rounded shadow z-10 min-w-[160px] mt-1" style={{display:textTemplates.length?'block':'none'}}>
+                                        {textTemplates.map((tpl, idx) => (
+                                            <div key={idx} className="flex items-center justify-between px-2 py-1 hover:bg-blue-50 cursor-pointer">
+                                                <span onClick={()=>applyTextTemplate(tpl.value)}>{tpl.name}</span>
+                                                <button onClick={()=>deleteTextTemplate(idx)} className="ml-2 text-red-400 hover:text-red-600 text-xs">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            <EditableText value={data.desc || ''} onChange={v=>update({desc:v})} multiline rows={5} className="split-desc-editable text-xs text-slate-700 leading-relaxed mb-1.5 print:hidden" placeholder="説明文..." />
+                            {/* 印刷用説明文（spanで出力） — 表示は印刷プレビュー/実際の印刷時のみ */}
+                            {((typeof document !== 'undefined') && (document.body.classList.contains('printing') || (window.matchMedia && window.matchMedia('print').matches))) ? (
+                                (() => {
+                                    const ta = splitRef.current && splitRef.current.querySelector('.split-desc-editable');
+                                    const h = ta ? (ta.scrollHeight || ta.offsetHeight) : null;
+                                    const fs = ta ? window.getComputedStyle(ta).fontSize : undefined;
+                                    return <span className="text-sm text-slate-700 leading-relaxed mb-1.5 print:block hidden" style={{whiteSpace:'pre-wrap', minHeight: h ? h + 'px' : undefined, fontSize: fs}}>{data.desc || ''}</span>;
+                                })()
+                            ) : null}
+                            <div className="border-t border-slate-200 w-full">
+                                {(data.items || []).map((item, i) => (
+                                    <div key={i} className="flex border-b border-slate-200 py-0.5 hover:bg-slate-50">
+                                        <div className="w-1/3 font-bold text-slate-500 uppercase text-[10px] tracking-wider flex items-center">
+                                            <EditableText value={item.l} onChange={v=>{const n=[...(data.items||[])];n[i].l=v;update({items:n})}} />
+                                        </div>
+                                        <div className="flex-1 font-mono text-slate-800 text-xs flex items-center gap-2">
+                                            <EditableText value={item.v} onChange={v=>{const n=[...(data.items||[])];n[i].v=v;update({items:n})}} />
+                                            <button onClick={()=>{const n=(data.items||[]).filter((_,x)=>x!==i);update({items:n})}} className="text-slate-300 hover:text-red-400 no-print opacity-0 hover:opacity-100 transition-opacity"><Icon name="close" size={14}/></button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <button onClick={()=>update({items:[...(data.items||[]), {l:'Label',v:'Value'}]})} className="w-full py-1 text-[10px] font-bold text-blue-400 hover:bg-blue-50 border border-dashed border-t-0 rounded-b-sm mt-1 no-print">+ ADD ROW</button>
+                        </div>
+                    </div>
+                );
+            }
+        },
+        specs: {
+            name: "Spec Table",
+            icon: "table_rows",
+            defaultData: { items: [{l:"Dimension",v:"100x100"}, {l:"Weight",v:"500g"}, {l:"Material",v:"Aluminium"}] },
+            render: ({ data, update }) => {
+                // テンプレート管理
+                const [templates, setTemplates] = React.useState(() => {
+                    try {
+                        return JSON.parse(localStorage.getItem('specTemplates') || '[]');
+                    } catch { return []; }
+                });
+                const saveTemplate = () => {
+                    const name = window.prompt('テンプレート名を入力してください');
+                    if (!name) return;
+                    const newTemplates = [...templates, { name, items: data.items }];
+                    setTemplates(newTemplates);
+                    localStorage.setItem('specTemplates', JSON.stringify(newTemplates));
+                    alert('テンプレートを保存しました');
+                };
+                const applyTemplate = (items) => {
+                    if (!items) return;
+                    update({ items });
+                };
+                const deleteTemplate = (idx) => {
+                    if (!window.confirm('このテンプレートを削除しますか？')) return;
+                    const newTemplates = templates.filter((_, i) => i !== idx);
+                    setTemplates(newTemplates);
+                    localStorage.setItem('specTemplates', JSON.stringify(newTemplates));
+                };
+                return (
+                    <div className="px-8 py-1">
+                        <div className="flex gap-2 mb-2 no-print">
+                            <button onClick={saveTemplate} className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold border border-green-200 hover:bg-green-200">現在をテンプレ保存</button>
+                            <div className="relative">
+                                <button className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold border border-blue-200 hover:bg-blue-200">テンプレ挿入 ▼</button>
+                                <div className="absolute left-0 top-full bg-white border rounded shadow z-10 min-w-[160px] mt-1" style={{display:templates.length?'block':'none'}}>
+                                    {templates.map((tpl, idx) => (
+                                        <div key={idx} className="flex items-center justify-between px-2 py-1 hover:bg-blue-50 cursor-pointer">
+                                            <span onClick={()=>applyTemplate(tpl.items)}>{tpl.name}</span>
+                                            <button onClick={()=>deleteTemplate(idx)} className="ml-2 text-red-400 hover:text-red-600 text-xs">×</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="border rounded-sm overflow-hidden text-sm">
+                            {data.items.map((item, i) => (
+                                <div key={i} className="flex border-b last:border-0 hover:bg-slate-50">
+                                    <div className="w-1/3 bg-slate-50 border-r p-1 font-bold text-slate-500 uppercase text-[10px] tracking-wider flex items-center">
+                                        <EditableText value={item.l} onChange={v=>{const n=[...data.items];n[i].l=v;update({items:n})}} />
+                                    </div>
+                                    <div className="flex-1 p-1 font-mono text-slate-800 text-xs flex items-center gap-2">
+                                        <EditableText value={item.v} onChange={v=>{const n=[...data.items];n[i].v=v;update({items:n})}} />
+                                        <button onClick={()=>{const n=data.items.filter((_,x)=>x!==i);update({items:n})}} className="text-slate-300 hover:text-red-400 no-print opacity-0 hover:opacity-100 transition-opacity"><Icon name="close" size={14}/></button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <button onClick={()=>update({items:[...data.items, {l:"New Spec",v:"Value"}]})} className="w-full py-1 text-[10px] font-bold text-blue-400 hover:bg-blue-50 border border-dashed border-t-0 rounded-b-sm no-print">+ ADD ROW</button>
+                    </div>
+                );
+            }
+        },
+        gallery: {
+            name: "Grid Gallery",
+            icon: "grid_view",
+            defaultData: { items: [
+                { src: null, title: "Feature 01", desc: "Short description." },
+                { src: null, title: "Feature 02", desc: "Short description." },
+                { src: null, title: "Feature 03", desc: "Short description." }
+            ]},
+            render: ({ data, update }) => {
+                const items = data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []);
+                return (
+                    <div className="px-8 py-1.5">
+                        <div className="grid grid-cols-3 gap-x-3 gap-y-2">
+                            {items.map((item, i) => (
+                                <div key={i} className="flex flex-col group relative">
+                                    <div className="aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden border mb-1 relative flex items-center justify-center">
+                                        <EditableImage src={item.src} onUpdate={v=>{
+                                            const n = [...items];
+                                            n[i] = {...n[i], src: v};
+                                            update({items: n});
+                                        }} maxSize={750} quality={0.70} />
+                                        <button onClick={()=>{
+                                            const n = items.filter((_,x)=>x!==i);
+                                            update({items: n});
+                                        }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity no-print"><Icon name="close" size={12}/></button>
+                                    </div>
+                                    <div>
+                                        <EditableText 
+                                            value={item.title || ""} 
+                                            onChange={v=>{
+                                                const n = [...items];
+                                                n[i] = {...n[i], title: v};
+                                                update({items: n});
+                                            }} 
+                                            className="font-bold text-slate-800 text-sm mb-0.5"
+                                            placeholder="Title"
+                                        />
+                                        <EditableText 
+                                            value={item.desc || ""} 
+                                            onChange={v=>{
+                                                const n = [...items];
+                                                n[i] = {...n[i], desc: v};
+                                                update({items: n});
+                                            }} 
+                                            multiline 
+                                            rows={2}
+                                            className="text-[10px] text-slate-600 leading-tight"
+                                            placeholder="Description..."
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex justify-center mt-0.5 mb-0">
+                            <button onClick={()=>{
+                                update({items: [...items, {src: null, title: "New Item", desc: "Description"}]});
+                            }} className="w-6 h-6 border-2 border-dashed rounded-full flex items-center justify-center text-slate-300 hover:text-blue-500 hover:border-blue-500 hover:bg-blue-50 transition-all no-print shadow-sm p-0">
+                                <Icon name="add" size={12}/>
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+        },
+        text: {
+            name: "Text Block",
+            icon: "article",
+            defaultData: { content: "Enter your text content here." },
+            render: ({ data, update }) => {
+                // テンプレート管理
+                const [templates, setTemplates] = React.useState(() => {
+                    try {
+                        return JSON.parse(localStorage.getItem('textTemplates') || '[]');
+                    } catch { return []; }
+                });
+                const saveTemplate = () => {
+                    const name = window.prompt('テンプレート名を入力してください');
+                    if (!name) return;
+                    const newTemplates = [...templates, { name, content: data.content }];
+                    setTemplates(newTemplates);
+                    localStorage.setItem('textTemplates', JSON.stringify(newTemplates));
+                    alert('テンプレートを保存しました');
+                };
+                const applyTemplate = (content) => {
+                    if (!content) return;
+                    update({ content });
+                };
+                const deleteTemplate = (idx) => {
+                    if (!window.confirm('このテンプレートを削除しますか？')) return;
+                    const newTemplates = templates.filter((_, i) => i !== idx);
+                    setTemplates(newTemplates);
+                    localStorage.setItem('textTemplates', JSON.stringify(newTemplates));
+                };
+                return (
+                    <div className="px-8 py-1.5">
+                        <div className="flex gap-2 mb-2 no-print">
+                            <button onClick={saveTemplate} className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold border border-green-200 hover:bg-green-200">現在をテンプレ保存</button>
+                            <div className="relative">
+                                <button className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold border border-blue-200 hover:bg-blue-200">テンプレ挿入 ▼</button>
+                                <div className="absolute left-0 top-full bg-white border rounded shadow z-10 min-w-[160px] mt-1" style={{display:templates.length?'block':'none'}}>
+                                    {templates.map((tpl, idx) => (
+                                        <div key={idx} className="flex items-center justify-between px-2 py-1 hover:bg-blue-50 cursor-pointer">
+                                            <span onClick={()=>applyTemplate(tpl.content)}>{tpl.name}</span>
+                                            <button onClick={()=>deleteTemplate(idx)} className="ml-2 text-red-400 hover:text-red-600 text-xs">×</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <EditableText value={data.content} onChange={v=>update({content:v})} multiline rows={3} className="text-sm text-slate-700 leading-relaxed" />
+                    </div>
+                );
+            }
+        }
+    };
+
+    const App = () => {
+        // 複数ブロック選択用 state
+        const [selectedBlockIds, setSelectedBlockIds] = React.useState([]);
+        const [copiedBlocks, setCopiedBlocks] = React.useState([]);
+                    // Ctrl+ドラッグでコピー
+                    const [isCtrlDrag, setIsCtrlDrag] = useState(false);
+                // お気に入りブロック管理
+                const [favoriteBlocks, setFavoriteBlocks] = useState(() => {
+                    try { return JSON.parse(localStorage.getItem('favoriteBlocks') || '[]'); } catch { return []; }
+                });
+                const addFavoriteBlock = (block) => {
+                    const name = window.prompt('お気に入り名を入力してください');
+                    if (!name) return;
+                    const newFavs = [...favoriteBlocks, { name, block }];
+                    setFavoriteBlocks(newFavs);
+                    localStorage.setItem('favoriteBlocks', JSON.stringify(newFavs));
+                    alert('お気に入りに追加しました');
+                };
+                const insertFavoriteBlock = (fav, index = null) => {
+                    setPages(prev => {
+                        const n = [...prev];
+                        const p = { ...n[activePageIdx] };
+                        const newBlock = { ...fav.block, id: generateId() };
+                        if (index !== null) {
+                            p.blocks.splice(index, 0, newBlock);
+                        } else {
+                            p.blocks.push(newBlock);
+                        }
+                        n[activePageIdx] = p;
+                        return n;
+                    });
+                };
+                const deleteFavoriteBlock = (idx) => {
+                    if (!window.confirm('このお気に入りを削除しますか？')) return;
+                    const newFavs = favoriteBlocks.filter((_, i) => i !== idx);
+                    setFavoriteBlocks(newFavs);
+                    localStorage.setItem('favoriteBlocks', JSON.stringify(newFavs));
+                };
+        // --- STATE ---
+        const [pages, setPages] = useState(() => {
+            try { 
+                const saved = JSON.parse(localStorage.getItem('cat_v3'));
+                if (saved && Array.isArray(saved) && saved.length > 0) return saved;
+            } catch {}
+            
+            return [{ id: generateId(), blocks: [
+                { id: generateId(), type: 'header', data: BLOCKS.header.defaultData },
+                { id: generateId(), type: 'hero', data: BLOCKS.hero.defaultData },
+                { id: generateId(), type: 'specs', data: BLOCKS.specs.defaultData }
+            ]}];
+        });
+        const [activePageIdx, setActivePageIdx] = useState(0);
+        const [zoom, setZoom] = useState(0.8);
+        const [htmlPreview, setHtmlPreview] = useState(false);
+        const [magnifier, setMagnifier] = useState({ active: false, x: 0, y: 0, imgSrc: null });
+        const [selectedPages, setSelectedPages] = useState([]);
+        const [draggedPage, setDraggedPage] = useState(null);
+
+        // Auto Save
+        useEffect(() => {
+            const t = setTimeout(() => localStorage.setItem('cat_v3', JSON.stringify(pages)), 1000);
+            return () => clearTimeout(t);
+        }, [pages]);
+
+        // Print mode: ensure print-only layout is used
+        useEffect(() => {
+            const addPrinting = () => document.body.classList.add('printing');
+            const removePrinting = () => document.body.classList.remove('printing');
+
+            window.addEventListener('beforeprint', addPrinting);
+            window.addEventListener('afterprint', removePrinting);
+
+            const media = window.matchMedia('print');
+            const mediaHandler = (e) => (e.matches ? addPrinting() : removePrinting());
+            if (media.addEventListener) media.addEventListener('change', mediaHandler);
+            else media.addListener(mediaHandler);
+
+            return () => {
+                window.removeEventListener('beforeprint', addPrinting);
+                window.removeEventListener('afterprint', removePrinting);
+                if (media.removeEventListener) media.removeEventListener('change', mediaHandler);
+                else media.removeListener(mediaHandler);
+                removePrinting();
+            };
+        }, []);
+
+        // --- ACTIONS ---
+        const addPage = () => {
+            const newPage = { id: generateId(), blocks: [{ id: generateId(), type: 'header', data: BLOCKS.header.defaultData }] };
+            setPages([...pages, newPage]);
+            setActivePageIdx(pages.length);
+        };
+
+        const duplicatePage = (idx) => {
+            setPages(prev => {
+                const original = prev[idx];
+                if (!original) return prev;
+                const duplicated = {
+                    id: generateId(),
+                    blocks: original.blocks.map(b => ({
+                        id: generateId(),
+                        type: b.type,
+                        data: JSON.parse(JSON.stringify(b.data))
+                    }))
+                };
+                const newPages = [...prev];
+                newPages.splice(idx + 1, 0, duplicated);
+                return newPages;
+            });
+            setActivePageIdx(idx + 1);
+        };
+
+        const reorderPage = (fromIdx, toIdx) => {
+            if (fromIdx === toIdx) return;
+            setPages(prev => {
+                const newPages = [...prev];
+                const [movedPage] = newPages.splice(fromIdx, 1);
+                newPages.splice(toIdx, 0, movedPage);
+                return newPages;
+            });
+            setActivePageIdx(toIdx);
+        };
+
+        const deletePage = (idx) => {
+            if (pages.length <= 1) return;
+            if (!confirm("Delete this page?")) return;
+            const n = pages.filter((_, i) => i !== idx);
+            setPages(n);
+            setActivePageIdx(Math.min(activePageIdx, n.length - 1));
+        };
+
+        const updateBlock = (pageIdx, blockId, newData) => {
+            setPages(prev => {
+                const n = [...prev];
+                const p = {...n[pageIdx]};
+                p.blocks = p.blocks.map(b => b.id === blockId ? { ...b, data: { ...b.data, ...newData } } : b);
+                n[pageIdx] = p;
+                return n;
+            });
+        };
+
+        const moveBlock = (pageIdx, fromIdx, toIdx) => {
+            setPages(prev => {
+                const n = [...prev];
+                const p = {...n[pageIdx]};
+                const blocks = [...p.blocks];
+                const [moved] = blocks.splice(fromIdx, 1);
+                blocks.splice(toIdx, 0, moved);
+                p.blocks = blocks;
+                n[pageIdx] = p;
+                return n;
+            });
+        };
+
+        const deleteBlock = (pageIdx, blockId) => {
+            setPages(prev => {
+                const n = [...prev];
+                n[pageIdx].blocks = n[pageIdx].blocks.filter(b => b.id !== blockId);
+                return n;
+            });
+        };
+
+        const addBlock = (type, index = null) => {
+            setPages(prev => {
+                const n = [...prev];
+                const p = {...n[activePageIdx]};
+                const newBlock = { id: generateId(), type, data: JSON.parse(JSON.stringify(BLOCKS[type].defaultData)) };
+                if (index !== null) {
+                    p.blocks.splice(index, 0, newBlock);
+                } else {
+                    p.blocks.push(newBlock);
+                }
+                n[activePageIdx] = p;
+                return n;
+            });
+        };
+
+        // --- DRAG & DROP HANDLERS ---
+        const [dragOverBlock, setDragOverBlock] = useState(null);
+
+        const handleDragStart = (e, type) => {
+            e.dataTransfer.setData('blockType', type);
+        };
+
+        const handleSortStart = (e, idx) => {
+            e.dataTransfer.setData('sortIdx', idx);
+            if (e.ctrlKey || e.metaKey) {
+                setIsCtrlDrag(true);
+                e.dataTransfer.setData('copyBlock', '1');
+                // 複数選択時はidリストも渡す
+                if (selectedBlockIds.length > 1) {
+                    e.dataTransfer.setData('multiBlockIds', JSON.stringify(selectedBlockIds));
+                }
+            } else {
+                setIsCtrlDrag(false);
+                e.dataTransfer.setData('copyBlock', '0');
+            }
+        };
+
+        const handleDrop = (e, targetIdx) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setDragOverBlock(null);
+            
+            // Check for file drop (Smart Add)
+            if (e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                if (file.type.startsWith('image/')) {
+                    optimizeImage(file).then(url => {
+                        const newBlock = { 
+                            id: generateId(), 
+                            type: 'hero', 
+                            data: { ...BLOCKS.hero.defaultData, img: url, title: "New Image", desc: "" } 
+                        };
+                        setPages(prev => {
+                            const n = [...prev];
+                            const p = {...n[activePageIdx]};
+                            if (targetIdx !== null) p.blocks.splice(targetIdx, 0, newBlock);
+                            else p.blocks.push(newBlock);
+                            n[activePageIdx] = p;
+                            return n;
+                        });
+                    });
+                }
+                return;
+            }
+
+            const type = e.dataTransfer.getData('blockType');
+            const sortIdx = e.dataTransfer.getData('sortIdx');
+            const copyBlock = e.dataTransfer.getData('copyBlock') === '1';
+            const multiBlockIds = e.dataTransfer.getData('multiBlockIds');
+
+            if (type) {
+                // New Block
+                addBlock(type, targetIdx);
+            } else if (sortIdx) {
+                if (copyBlock) {
+                    setPages(prev => {
+                        const n = [...prev];
+                        const p = { ...n[activePageIdx] };
+                        const blocks = [...p.blocks];
+                        if (multiBlockIds) {
+                            // 複数一括コピー
+                            const ids = JSON.parse(multiBlockIds);
+                            const toCopy = blocks.filter(b => ids.includes(b.id)).map(b => ({...b, id: generateId()}));
+                            blocks.splice(targetIdx !== null ? targetIdx : blocks.length, 0, ...toCopy);
+                        } else {
+                            // 単体コピー
+                            const copied = { ...blocks[parseInt(sortIdx)], id: generateId() };
+                            blocks.splice(targetIdx !== null ? targetIdx : blocks.length, 0, copied);
+                        }
+                        p.blocks = blocks;
+                        n[activePageIdx] = p;
+                        return n;
+                    });
+                } else {
+                    // Reorder
+                    moveBlock(activePageIdx, parseInt(sortIdx), targetIdx !== null ? targetIdx : pages[activePageIdx].blocks.length);
+                }
+            }
+        };
+
+                const handleExportHTML = useCallback(() => {
+                        try {
+                                const mainElement = document.querySelector('main');
+                                if (!mainElement) {
+                                        alert('エクスポート対象のページが見つかりません');
+                                        return;
+                                }
+
+                                const pageWrappers = Array.from(mainElement.querySelectorAll('.a4-wrapper'));
+                                if (pageWrappers.length === 0) {
+                                        alert('選択されたページがありません');
+                                        return;
+                                }
+
+                                const processedPages = pageWrappers.map((wrapper) => {
+                                        // 1. Mark originals with unique ID to ensure 1:1 mapping
+                                        const originalInputs = wrapper.querySelectorAll('input, textarea');
+                                        originalInputs.forEach((el, idx) => el.setAttribute('data-export-id', `exp-${idx}`));
+
+                                        const clone = wrapper.cloneNode(true);
+
+                                        const originalElements = [wrapper, ...wrapper.querySelectorAll('*')];
+                                        const clonedElements = [clone, ...clone.querySelectorAll('*')];
+                                        const styleProps = [
+                                            'width','min-width','max-width','height','min-height','max-height','aspect-ratio','display','position','top','right','bottom','left',
+                                            'flex','flex-basis','flex-grow','flex-shrink','align-items','justify-content','gap','column-gap','row-gap','object-fit',
+                                            'grid-template-columns','grid-template-rows','grid-column','grid-row',
+                                            'padding','padding-left','padding-right','padding-top','padding-bottom',
+                                            'margin','margin-left','margin-right','margin-top','margin-bottom',
+                                            'border-radius','border-width','border-style','border-color','box-shadow',
+                                            'font-family','font-size','line-height','font-weight','letter-spacing','text-transform','text-align',
+                                            'background','background-color','color'
+                                        ];
+
+                                        originalElements.forEach((origEl, idx) => {
+                                            const clonedEl = clonedElements[idx];
+                                            if (!clonedEl) return;
+                                            if (origEl instanceof HTMLInputElement || origEl instanceof HTMLTextAreaElement) return;
+                                            const computed = window.getComputedStyle(origEl);
+                                            styleProps.forEach((prop) => {
+                                                const value = computed.getPropertyValue(prop);
+                                                if (!value) return;
+                                                const trimmed = value.trim();
+                                                if (!trimmed || trimmed === 'auto') return;
+                                                clonedEl.style.setProperty(prop, trimmed);
+                                            });
+                                        });
+
+                                        const all = [clone, ...clone.querySelectorAll('*')];
+                                        all.forEach((el) => {
+                        if (!el || typeof el.className !== 'string') return;
+                        // Do not strip utility classes here; let removeSelectors handle them
+                        const classes = el.className
+                            .split(' ')
+                            .filter((cls) => cls && cls.trim().length > 0);
+                        el.className = classes.join(' ');
+                        if (el.hasAttribute('draggable')) {
+                            el.removeAttribute('draggable');
+                        }
+                    });
+
+                                        const removeSelectors = [
+                                            '.no-print',
+                                            '.screen-only',
+                                            '.block-hover-controls',
+                                            '.drop-zone',
+                                            '.zoom-container-controls',
+                                            '.block-controls',
+                                            '.page-footer',
+                                            'input[type="file"]',
+                                            'button'
+                                        ];
+                                        removeSelectors.forEach((selector) => {
+                                            clone.querySelectorAll(selector).forEach((el) => el.remove());
+                                        });
+
+                                        // 2. Process inputs using ID matching
+                                        const inputs = Array.from(clone.querySelectorAll('input, textarea'));
+                                        inputs.forEach((inp) => {
+                                            if (inp.type === 'file') return;
+                                            
+                                            const exportId = inp.getAttribute('data-export-id');
+                                            if (!exportId) return;
+
+                                            const target = wrapper.querySelector(`[data-export-id="${exportId}"]`);
+                                            if (!target) return;
+
+                                            const value = inp.value || inp.textContent || '';
+                                            const styles = window.getComputedStyle(target);
+                                            const span = document.createElement('span');
+                                            span.textContent = value;
+                                            span.className = inp.className || '';
+                                            span.style.display = styles.display === 'inline' ? 'inline-block' : styles.display;
+                                            span.style.fontFamily = styles.fontFamily;
+                                            span.style.fontSize = styles.fontSize;
+                                            span.style.lineHeight = styles.lineHeight;
+                                            span.style.fontWeight = styles.fontWeight;
+                                            span.style.color = styles.color;
+                                            span.style.letterSpacing = styles.letterSpacing;
+                                            span.style.textTransform = styles.textTransform;
+                                            span.style.textAlign = styles.textAlign;
+                                            span.style.whiteSpace = styles.whiteSpace === 'normal' ? 'pre-wrap' : styles.whiteSpace;
+                                            span.style.margin = styles.margin;
+                                            span.style.padding = styles.padding;
+                                            span.style.width = styles.width;
+                                            span.style.minWidth = styles.minWidth;
+                                            span.style.maxWidth = styles.maxWidth;
+                                            span.style.border = 'none';
+                                            span.style.background = 'transparent';
+                                            inp.replaceWith(span);
+                                        });
+                                        
+                                        // Cleanup IDs from originals
+                                        originalInputs.forEach(el => el.removeAttribute('data-export-id'));
+
+                                        const images = clone.querySelectorAll('img');
+                                        images.forEach((img) => {
+                                            const src = img.getAttribute('src');
+                                            if (!src) return;
+                                            
+                                            // Handle EditableImage parent wrapper cleanups
+                                            if (img.parentElement) {
+                                                const parent = img.parentElement;
+                                                // Remove cursor-pointer from parent container to prevent conflicts
+                                                if (parent.classList.contains('cursor-pointer')) {
+                                                    parent.classList.remove('cursor-pointer');
+                                                }
+                                                // Remove the drag overlay div to ensure clicks hit the image
+                                                // EditableImage has an absolute overlay with pointer-events-none, but removing it is safer
+                                                const overlays = parent.querySelectorAll('.absolute.inset-0');
+                                                overlays.forEach(ov => ov.remove());
+                                            }
+
+                                            img.classList.remove('pointer-events-none', 'cursor-pointer');
+                                            // Force cursor style with high priority
+                                            img.style.setProperty('cursor', 'zoom-in', 'important');
+                                            img.style.setProperty('pointer-events', 'auto', 'important');
+                                            img.setAttribute('data-magnify-image', 'true');
+                                            img.setAttribute('onclick', 'openImageMagnifier(event)');
+                                        });
+
+                                        return clone.outerHTML;
+                                });
+
+                                const htmlContent = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Catalog Export</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+        window.tailwind = window.tailwind || {};
+        window.tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { 'brand-dark': '#0f172a', 'brand-accent': '#3b82f6', 'paper': '#ffffff' },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    screens: { 'print': { 'raw': 'print' } }
+                }
+            }
+        };
+    <\/script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,aspect-ratio,container-queries"><\/script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; background: #f8fafc; font-family: 'Inter', sans-serif; color: #0f172a; }
+        .page-container { width: 100%; padding: 32px 0 64px; display: flex; flex-direction: column; gap: 48px; align-items: center; }
+        .a4-wrapper { width: 794px; min-height: 1123px; margin: 0 auto; background: white; position: relative; overflow: hidden; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.12); border-radius: 6px; }
+        .magnifier-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.86); z-index: 9999; align-items: center; justify-content: center; }
+        .magnifier-modal.active { display: flex; }
+        .magnifier-modal img { max-width: 90vw; max-height: 90vh; object-fit: contain; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.4); border-radius: 8px; }
+        .magnifier-close { position: absolute; top: 24px; right: 32px; font-size: 40px; color: white; cursor: pointer; background: none; border: none; }
+        @media (max-width: 900px) {
+            .a4-wrapper { width: min(100%, 794px); }
+        }
+
+
+    </style>
+</head>
+<body>
+    <div id="magnifier-modal" class="magnifier-modal">
+        <button class="magnifier-close" onclick="closeMagnifier()">&times;</button>
+        <img id="magnifier-image" src="" alt="拡大画像" />
+    </div>
+    <div class="page-container">
+        ${processedPages.join('')}
+    </div>
+    <script>
+        function openImageMagnifier(event) {
+            event.preventDefault();
+            const target = event.currentTarget || event.target;
+            const img = target.closest('[data-magnify-image]') || target;
+            if (!img) return;
+            const src = img.getAttribute('src');
+            if (!src) return;
+
+            const modal = document.getElementById('magnifier-modal');
+            const magnified = document.getElementById('magnifier-image');
+            if (!modal || !magnified) return;
+            magnified.src = src;
+            modal.classList.add('active');
+        }
+
+        function closeMagnifier() {
+            const modal = document.getElementById('magnifier-modal');
+            if (!modal) return;
+            modal.classList.remove('active');
+        }
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeMagnifier();
+        });
+
+        const magnifierModal = document.getElementById('magnifier-modal');
+        if (magnifierModal) {
+            magnifierModal.addEventListener('click', (event) => {
+                if (event.target.id === 'magnifier-modal' || event.target.classList.contains('magnifier-close')) {
+                    closeMagnifier();
+                }
+            });
+        }
+    <\/script>
+</body>
+</html>`;
+
+                                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                                const url = URL.createObjectURL(blob);
+                                const link = document.createElement('a');
+                                link.href = url;
+                                link.download = `catalog-export-${new Date().toISOString().slice(0, 10)}.html`;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                                URL.revokeObjectURL(url);
+                        } catch (error) {
+                                console.error('HTML export failed:', error);
+                                alert('HTMLエクスポート中にエラーが発生しました');
+                        }
+                }, []);
+
+        const activePage = pages[activePageIdx] || pages[0];
+
+        // Ensure activePage exists before rendering
+        if (!activePage) {
+            return (
+                <div className="h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
+                    <div className="animate-pulse">Loading Catalog...</div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="app-root h-full flex flex-col md:flex-row bg-slate-100 text-slate-800 font-sans overflow-hidden">
+                {/* --- SIDEBAR (TOOLS) --- */}
+                <aside className="w-64 bg-white border-r flex flex-col z-20 shadow-lg no-print">
+                    <div className="h-14 flex items-center px-4 border-b bg-slate-50">
+                        <span className="font-bold text-lg text-slate-700 flex items-center gap-2">
+                            <Icon name="dashboard_customize" className="text-brand-accent"/> Builder
+                        </span>
+                    </div>
+                    
+                    <div className="flex-1 overflow-y-auto p-4">
+                        <div className="mb-6">
+                            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Components</div>
+                            <div className="grid grid-cols-2 gap-2">
+                                {Object.entries(BLOCKS).map(([key, def]) => (
+                                    <div 
+                                        key={key}
+                                        draggable
+                                        onDragStart={e => handleDragStart(e, key)}
+                                        className="flex flex-col items-center justify-center p-3 bg-slate-50 border border-slate-200 rounded hover:bg-blue-50 hover:border-blue-400 hover:shadow-md cursor-grab active:cursor-grabbing transition-all group"
+                                    >
+                                        <Icon name={def.icon} className="text-slate-500 group-hover:text-blue-500 mb-1"/>
+                                        <span className="text-[10px] font-medium text-slate-600 group-hover:text-blue-600 text-center leading-tight">{def.name}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pages</div>
+                                <button onClick={addPage} className="text-blue-500 hover:text-blue-700"><Icon name="add_circle" size={18}/></button>
+                            </div>
+                            <div className="space-y-1">
+                                {pages.map((p, pageIndex) => {
+                                    const isActive = pageIndex === activePageIdx;
+                                    return (
+                                        <div key={p.id}
+                                            draggable
+                                            onDragStart={(e) => {
+                                                setDraggedPage(pageIndex);
+                                                e.dataTransfer.effectAllowed = 'move';
+                                            }}
+                                            onDragOver={(e) => {
+                                                e.preventDefault();
+                                                e.dataTransfer.dropEffect = 'move';
+                                            }}
+                                            onDrop={(e) => {
+                                                e.preventDefault();
+                                                if (draggedPage !== null && draggedPage !== pageIndex) {
+                                                    reorderPage(draggedPage, pageIndex);
+                                                }
+                                                setDraggedPage(null);
+                                            }}
+                                            onDragEnd={() => setDraggedPage(null)}
+                                            className={`flex flex-col gap-1 p-0`}
+                                        >
+                                            <div
+                                                onClick={() => setActivePageIdx(pageIndex)}
+                                                className={`flex items-center justify-between p-2 rounded cursor-move text-xs font-medium transition-all ${isActive ? 'bg-blue-100 text-blue-700' : 'hover:bg-slate-50 text-slate-600'} ${draggedPage === pageIndex ? 'opacity-50' : ''}`}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <span className="w-5 text-right text-slate-400">{pageIndex+1}</span>
+                                                    <span className="truncate w-24">Page {pageIndex+1}</span>
+                                                </div>
+                                                <div className="flex gap-1">
+                                                    <button 
+                                                        onClick={(e)=>{
+                                                            e.stopPropagation();
+                                                            duplicatePage(pageIndex);
+                                                        }} 
+                                                        className="text-slate-300 hover:text-blue-500" 
+                                                        title="Duplicate Page"
+                                                    >
+                                                        <Icon name="content_copy" size={14}/>
+                                                    </button>
+                                                    {pages.length > 1 && (
+                                                        <button 
+                                                            onClick={(e)=>{
+                                                                e.stopPropagation();
+                                                                deletePage(pageIndex);
+                                                            }} 
+                                                            className="text-slate-300 hover:text-red-400"
+                                                        >
+                                                            <Icon name="close" size={14}/>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            {/* 別ページ貼り付けボタン */}
+                                            {copiedBlocks.length > 0 && (
+                                                <button
+                                                    className="ml-8 mb-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-bold border border-green-200 hover:bg-green-200"
+                                                    onClick={e => {
+                                                        e.stopPropagation();
+                                                        setPages(prev => {
+                                                            const n = [...prev];
+                                                            const p = { ...n[pageIndex] };
+                                                            p.blocks = [
+                                                                ...p.blocks,
+                                                                ...copiedBlocks.map(b => ({...b, id: generateId()}))
+                                                            ];
+                                                            n[pageIndex] = p;
+                                                            return n;
+                                                        });
+                                                        setActivePageIdx(pageIndex);
+                                                    }}
+                                                >このページに貼り付け</button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="p-4 border-t bg-slate-50 space-y-2">
+                                                {/* お気に入りブロック挿入（サイドバー下部に固定） */}
+                                                <div className="mb-2">
+                                                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">お気に入りブロック</div>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {favoriteBlocks && favoriteBlocks.length ? favoriteBlocks.map((fav, idx) => (
+                                                            <div key={idx} className="flex items-center gap-1 bg-yellow-50 border border-yellow-200 rounded px-2 py-1">
+                                                                <button onClick={() => insertFavoriteBlock(fav)} className="text-yellow-600 hover:text-yellow-800 text-xs font-bold" title="挿入">
+                                                                    <Icon name="star" size={14}/> {fav.name}
+                                                                </button>
+                                                                <button onClick={() => deleteFavoriteBlock(idx)} className="text-red-400 hover:text-red-600 text-xs ml-1">×</button>
+                                                            </div>
+                                                        )) : <span className="text-xs text-slate-300">お気に入りはありません</span>}
+                                                    </div>
+                                                </div>
+                        <button onClick={() => {
+                            // ファイル名入力
+                            let fname = window.prompt('保存するファイル名を入力してください（.json 拡張子推奨）', `catalog-data-${new Date().toISOString().slice(0, 10)}.json`);
+                            if (!fname) return;
+                            if (!fname.endsWith('.json')) fname += '.json';
+                            const blob = new Blob([JSON.stringify(pages, null, 2)], { type: 'application/json' });
+                            const url = URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = fname;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                        }} className="w-full py-2 bg-green-500 text-white rounded shadow hover:bg-green-600 font-bold text-sm flex items-center justify-center gap-2 mb-1">
+                            <Icon name="save"/> 保存（JSON）
+                        </button>
+                        <label className="w-full block">
+                            <input type="file" accept="application/json" className="hidden" onChange={async (e) => {
+                                const file = e.target.files && e.target.files[0];
+                                if (!file) return;
+                                try {
+                                    const text = await file.text();
+                                    const data = JSON.parse(text);
+                                    if (Array.isArray(data) && data[0]?.blocks) {
+                                        setPages(data);
+                                        setActivePageIdx(0);
+                                        alert('カタログデータを読み込みました');
+                                    } else {
+                                        alert('不正なカタログデータです');
+                                    }
+                                } catch {
+                                    alert('読み込みに失敗しました');
+                                }
+                                e.target.value = '';
+                            }} />
+                            <span className="w-full py-2 bg-blue-500 text-white rounded shadow hover:bg-blue-600 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer select-none">
+                                <Icon name="upload_file"/> 読み込み（JSON）
+                            </span>
+                        </label>
+                        <button onClick={() => {
+                            setHtmlPreview(!htmlPreview);
+                            if (!htmlPreview) setSelectedPages(pages.map((_, i) => i));
+                        }} className="w-full py-2 bg-blue-600 text-white rounded shadow hover:bg-blue-700 font-bold text-sm flex items-center justify-center gap-2">
+                            <Icon name={htmlPreview ? "edit" : "visibility"}/> {htmlPreview ? "編集モード" : "HTMLプレビュー"}
+                        </button>
+                        {htmlPreview && (
+                            <div className="text-xs space-y-1 p-2 bg-white rounded border">
+                                <div className="font-bold text-slate-600 mb-2 flex items-center justify-between">
+                                    <span>表示ページ選択</span>
+                                    <button onClick={() => setSelectedPages(selectedPages.length === pages.length ? [] : pages.map((_, i) => i))} className="text-blue-500 hover:text-blue-700">
+                                        {selectedPages.length === pages.length ? '全解除' : '全選択'}
+                                    </button>
+                                </div>
+                                {pages.map((p, i) => (
+                                    <label key={p.id} className="flex items-center gap-2 hover:bg-slate-50 p-1 rounded cursor-pointer">
+                                        <input 
+                                            type="checkbox" 
+                                            checked={selectedPages.includes(i)}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setSelectedPages([...selectedPages, i].sort((a,b) => a-b));
+                                                } else {
+                                                    setSelectedPages(selectedPages.filter(idx => idx !== i));
+                                                }
+                                            }}
+                                            className="rounded"
+                                        />
+                                        <span>Page {i+1}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                        {htmlPreview && selectedPages.length > 0 && (
+                            <button
+                                onClick={handleExportHTML}
+                                className="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded shadow font-bold text-sm flex items-center justify-center gap-2 transition"
+                            >
+                                <Icon name="download"/> Export HTML
+                            </button>
+                        )}
+                        <button onClick={()=>window.print()} className="w-full py-2 bg-brand-dark text-white rounded shadow hover:bg-slate-800 font-bold text-sm flex items-center justify-center gap-2">
+                            <Icon name="print"/> Export PDF
+                        </button>
+                        <div className="text-[9px] text-slate-400 text-center pt-2 border-t">
+                            <Icon name="image" size={12} className="inline"/> 画像最適化: Hero 1600px/85% | Gallery 750px/70% | Split 1000px/75%
+                        </div>
+                    </div>
+                </aside>
+
+                {/* --- MAIN EDITOR OR HTML PREVIEW --- */}
+                {htmlPreview ? (
+                    <main className="flex-1 overflow-auto bg-slate-900 flex justify-center p-8 relative no-scrollbar screen-only">
+                        <div className="w-full max-w-4xl">
+                            {pages.filter((_, i) => selectedPages.includes(i)).map((page, displayIdx) => {
+                                const pageIdx = pages.indexOf(page);
+                                return (
+                                    <div key={page.id} className="a4-wrapper shadow-2xl flex flex-col mb-8 bg-white relative group">
+                                    {page.blocks.map((block) => {
+                                        const Def = BLOCKS[block.type];
+                                        if (!Def) return null;
+                                        return (
+                                            <div key={block.id} className="block-wrapper relative bg-white"
+                                                onClick={(e) => {
+                                                    const img = e.target.closest('img');
+                                                    if (img && img.src) {
+                                                        setMagnifier({ active: true, x: e.clientX, y: e.clientY, imgSrc: img.src });
+                                                    }
+                                                }}>
+                                                <Def.render data={block.data} update={() => {}} />
+                                            </div>
+                                        );
+                                    })}
+                                    <div className="absolute top-2 right-2 bg-slate-800/70 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity screen-only">
+                                        Page {pageIdx + 1}
+                                    </div>
+                                </div>
+                            );
+                            })}
+                        </div>
+                        {magnifier.active && (
+                            <div 
+                                className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 cursor-zoom-out"
+                                onClick={() => setMagnifier({ active: false, x: 0, y: 0, imgSrc: null })}
+                            >
+                                <img src={magnifier.imgSrc} className="max-w-[300%] max-h-[300%] object-contain" alt="Magnified" />
+                            </div>
+                        )}
+                    </main>
+                ) : (
+                    <main className="flex-1 overflow-auto bg-slate-200/50 flex justify-center p-8 relative no-scrollbar zoom-reset-print screen-only">
+                        <div className="zoom-container transition-transform duration-200 origin-top" style={{transform: `scale(${zoom})`, marginBottom: `${zoom * 200}px`}}>
+                            
+                            {/* Page Container */}
+                            <div 
+                                className="a4-wrapper shadow-2xl flex flex-col"
+                                onDragOver={e => {e.preventDefault(); setDragOverBlock('end')}}
+                                onDragLeave={() => setDragOverBlock(null)}
+                                onDrop={e => handleDrop(e, null)}
+                            >
+                            {/* Blocks Render */}
+                            {activePage.blocks.map((block, i) => {
+                                const Def = BLOCKS[block.type];
+                                if (!Def) return null;
+                                const checked = selectedBlockIds.includes(block.id);
+                                return (
+                                    <div 
+                                        key={block.id}
+                                        draggable
+                                        onDragStart={e => handleSortStart(e, i)}
+                                        onDragOver={e => {e.preventDefault(); e.stopPropagation(); setDragOverBlock(i)}}
+                                        onDragLeave={(e) => {e.preventDefault(); if (e.currentTarget === e.target) setDragOverBlock(null)}}
+                                        onDrop={e => handleDrop(e, i)}
+                                        className={`block-wrapper relative group bg-white ${dragOverBlock === i ? 'border-t-4 border-t-blue-500' : ''}`}
+                                    >
+                                        {/* 複数選択チェックボックス */}
+                                        <input type="checkbox" className="absolute left-1 top-1 z-20 w-4 h-4 accent-blue-500" checked={checked} onChange={e => {
+                                            setSelectedBlockIds(ids => e.target.checked ? [...ids, block.id] : ids.filter(id => id !== block.id));
+                                        }} title="一括選択" />
+                                        <Def.render data={block.data} update={(d) => updateBlock(activePageIdx, block.id, d)} />
+                                        {/* Block Controls (Hover) */}
+                                        <div className="block-hover-controls absolute -left-10 top-0 bottom-0 w-10 flex flex-col items-center justify-center gap-1 pr-2">
+                                            <div className="w-6 h-8 bg-white border shadow-sm rounded flex items-center justify-center cursor-move text-slate-400 hover:text-blue-500">
+                                                <Icon name="drag_indicator" size={16}/>
+                                            </div>
+                                            <button onClick={() => deleteBlock(activePageIdx, block.id)} className="w-6 h-6 bg-white border shadow-sm rounded flex items-center justify-center text-slate-400 hover:text-red-500">
+                                                <Icon name="delete" size={14}/>
+                                            </button>
+                                            <button onClick={() => addFavoriteBlock(block)} className="w-6 h-6 bg-white border shadow-sm rounded flex items-center justify-center text-yellow-400 hover:text-yellow-600" title="お気に入りに追加">
+                                                <Icon name="star" size={14}/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                                                                            {/* 一括コピー/貼り付けバー */}
+                                                                            {selectedBlockIds.length > 0 && (
+                                                                                <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-white border shadow-lg rounded px-4 py-2 flex items-center gap-4">
+                                                                                    <span className="text-xs font-bold text-blue-700">{selectedBlockIds.length}件選択中</span>
+                                                                                    <button className="px-2 py-1 bg-blue-500 text-white rounded text-xs font-bold hover:bg-blue-600" onClick={() => {
+                                                                                        // 選択ブロックをコピー
+                                                                                        const blocks = activePage.blocks.filter(b => selectedBlockIds.includes(b.id));
+                                                                                        setCopiedBlocks(blocks.map(b => ({...b, id: generateId()})));
+                                                                                        navigator.clipboard.writeText(JSON.stringify(blocks));
+                                                                                        alert('選択ブロックをコピーしました');
+                                                                                    }}><Icon name="content_copy" size={16}/> 一括コピー</button>
+                                                                                    <button className="px-2 py-1 bg-green-500 text-white rounded text-xs font-bold hover:bg-green-600" onClick={() => {
+                                                                                        // 貼り付け
+                                                                                        if (!copiedBlocks.length) return alert('コピー済みブロックがありません');
+                                                                                        setPages(prev => {
+                                                                                            const n = [...prev];
+                                                                                            const p = {...n[activePageIdx]};
+                                                                                            const idx = p.blocks.findIndex(b => selectedBlockIds.includes(b.id));
+                                                                                            const insertIdx = idx >= 0 ? idx+1 : p.blocks.length;
+                                                                                            p.blocks = [
+                                                                                                ...p.blocks.slice(0, insertIdx),
+                                                                                                ...copiedBlocks.map(b => ({...b, id: generateId()})),
+                                                                                                ...p.blocks.slice(insertIdx)
+                                                                                            ];
+                                                                                            n[activePageIdx] = p;
+                                                                                            return n;
+                                                                                        });
+                                                                                        setSelectedBlockIds([]);
+                                                                                    }}><Icon name="content_paste" size={16}/> 貼り付け</button>
+                                                                                    <button className="px-2 py-1 bg-slate-200 text-slate-600 rounded text-xs font-bold hover:bg-slate-300" onClick={()=>setSelectedBlockIds([])}>選択解除</button>
+                                                                                </div>
+                                                                            )}
+                                                    <div className="mb-2">
+                                                        <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">お気に入りブロック</div>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {favoriteBlocks.map((fav, idx) => (
+                                                                <div key={idx} className="flex items-center gap-1 bg-yellow-50 border border-yellow-200 rounded px-2 py-1">
+                                                                    <button onClick={() => insertFavoriteBlock(fav)} className="text-yellow-600 hover:text-yellow-800 text-xs font-bold" title="挿入">
+                                                                        <Icon name="star" size={14}/> {fav.name}
+                                                                    </button>
+                                                                    <button onClick={() => deleteFavoriteBlock(idx)} className="text-red-400 hover:text-red-600 text-xs ml-1">×</button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                            })}
+
+                            {/* Empty State / Drop Target at bottom */}
+                            {activePage.blocks.length === 0 && (
+                                <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 m-8 rounded-lg text-slate-400">
+                                    <Icon name="add_circle" size={48} className="mb-2 opacity-50"/>
+                                    <div className="text-sm font-medium">Drag Components Here</div>
+                                    <div className="text-xs mt-1">or Drop Images directly</div>
+                                </div>
+                            )}
+                            <div className={`h-24 transition-all ${dragOverBlock === 'end' ? 'bg-blue-50 border-2 border-dashed border-blue-300' : 'bg-transparent'}`}></div>
+                        </div>
+
+                        {/* Page Footer (Fixed) */}
+                        <div className="absolute bottom-4 right-8 text-slate-400 text-xs font-mono no-print">
+                            {activePageIdx + 1} / {pages.length}
+                        </div>
+                    </div>
+
+                    {/* Zoom Controls (Floating) */}
+                    <div className="fixed bottom-6 right-6 bg-white shadow-lg rounded-full px-4 py-2 flex items-center gap-4 border no-print z-50">
+                        <button onClick={() => setZoom(Math.max(0.3, zoom - 0.1))} className="hover:text-blue-600"><Icon name="remove"/></button>
+                        <span className="text-xs font-mono font-bold w-12 text-center">{Math.round(zoom * 100)}%</span>
+                        <button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))} className="hover:text-blue-600"><Icon name="add"/></button>
+                    </div>
+                </main>
+                )}
+
+                {/* --- PRINT ONLY (ALL PAGES) --- */}
+                <div className="print-only">
+                    <div className="print-pages">
+                        {pages.map((page) => (
+                            <div key={`print-${page.id}`} className="sheet-wrapper">
+                                <div className="print-page-content print-scale">
+                                    <div className="a4-wrapper flex flex-col">
+                                        {page.blocks.map((block) => {
+                                            const Def = BLOCKS[block.type];
+                                            if (!Def) return null;
+                                            return (
+                                                <div key={block.id} className="block-wrapper relative bg-white">
+                                                    <Def.render data={block.data} update={() => {}} />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+</body>
+</html>
