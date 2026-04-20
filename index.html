@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Art Catalog Dashboard</title>
+    
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#22c55e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Art Catalog" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"/>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class", 
+        theme: {
+          extend: {
+            colors: {
+              primary: "#22c55e", 
+              "background-light": "#f3faf6", 
+              "background-dark": "#0f1712", 
+              "card-dark": "#1e293b",
+            }, 
+            fontFamily: {
+              display: "Inter, Noto Sans JP, sans-serif"
+            }, 
+          }
+        }
+      };
+    </script>
+    <style>
+      :root {
+        --a4-width: 297mm;
+        --a4-height: 210mm; 
+      }
+      
+      .a4-wrapper { 
+        width: var(--a4-width); 
+        height: var(--a4-height); 
+        margin: 0 auto; 
+        box-sizing: border-box;
+      }
+
+      .material-symbols-outlined {
+        font-family: 'Material Symbols Outlined';
+        font-weight: normal;
+        font-style: normal;
+        font-size: 24px;
+        display: inline-block;
+        line-height: 1;
+        text-transform: none;
+        letter-spacing: normal;
+        word-wrap: normal;
+        white-space: nowrap;
+        direction: ltr;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        -moz-osx-font-smoothing: grayscale;
+        font-feature-settings: 'liga';
+        overflow: hidden; 
+        width: 1em;
+        height: 1em;
+      }
+      
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+      /* Animation Utilities */
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      .animate-fade-in {
+        animation: fadeIn 0.2s ease-out forwards;
+      }
+      
+      @keyframes slideUp {
+        from { transform: translate(-50%, 100%); opacity: 0; }
+        to { transform: translate(-50%, 0); opacity: 1; }
+      }
+      .animate-slide-up {
+         animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      
+      /* --- PRINT STYLES (STRICT A4 LANDSCAPE) --- */
+      @media print {
+        @page { 
+          size: A4 landscape; 
+          margin: 0 !important; 
+        }
+        
+        /* 
+           1. Background Reset 
+           Force white background everywhere to prevent "green mount" printing 
+        */
+        html, body, #root, main, .a4-wrapper {
+          width: 100% !important;
+          height: auto !important; /* Changed from 100% to auto to prevent overflow cutting */
+          margin: 0 !important;
+          padding: 0 !important;
+          background: white !important;
+          background-color: white !important;
+          color: black !important;
+          overflow: visible !important;
+        }
+
+        /* Hide UI elements */
+        .no-print { display: none !important; }
+        
+        /* Reset zoom transforms */
+        .zoom-reset-print { 
+          transform: none !important; 
+          margin: 0 !important; 
+          padding: 0 !important; 
+          width: 100% !important;
+          display: block !important;
+        }
+
+        /* 
+           2. Safe Printing Area 
+           A4横向きに最適化：1ページに確実に収まる安全な印刷領域
+        */
+        .sheet-wrapper {
+          width: 290mm !important; /* A4横幅から安全な余白を確保 */
+          height: 200mm !important; /* A4高さから安全な余白を確保 */
+          
+          margin: 0 auto !important;
+          padding: 0 !important;
+          
+          page-break-after: always !important;
+          break-after: page !important;
+          page-break-inside: avoid !important;
+          
+          overflow: hidden !important;
+          border: none !important;
+          position: relative !important;
+          background: white !important;
+          
+          /* 中央揃えのためのFlex */
+          display: flex !important;
+          justify-content: center !important;
+          align-items: center !important;
+        }
+        
+        .sheet-wrapper:last-child {
+          page-break-after: auto !important;
+          break-after: auto !important;
+        }
+        
+        /* Grid Layout for Print */
+        .print-grid-container {
+            /* 
+               A4横向きに最適化：
+               最小限の縮小率（92%）で1ページに確実に収まるよう調整
+               元の85%より大幅に改善しながら安全性を確保
+            */
+            transform: scale(0.92) !important; /* 最小限の縮小率で1ページ印刷を保証 */
+            transform-origin: center center !important;
+            
+            width: 285mm !important; /* 縮小前のベースサイズ */
+            height: 195mm !important; /* 縮小前のベースサイズ */
+            
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            grid-template-rows: repeat(2, 1fr) !important;
+            gap: 2.5mm !important; /* 適度なgapで見やすさを維持 */
+        }
+
+        /* Text and Icon Adjustments */
+        .print-force-outline {
+          font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 !important;
+        }
+        
+        .print-card-compact {
+            padding: 1.5mm !important; /* padding縮小でより多くのスペースを確保 */
+            border: 0.5pt solid #ccc !important;
+            background: white !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        
+        .print-input-compact {
+            padding: 0 !important;
+            height: auto !important;
+            font-size: 9pt !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        
+        .print-label-hidden {
+            display: none !important;
+        }
+
+        /* 
+           3. Image Printing Fix
+        */
+        .print-image-fix {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        /* ------------------------------------------------------------------
+           Safe print overrides (DO NOT remove background-image):
+           - Make element BACKGROUND-COLOR transparent (keeps background-image)
+           - Force all text and icons to black
+           - Force borders to thin black lines
+           These rules are scoped to print only and avoid touching screen UI.
+           ------------------------------------------------------------------ */
+        /* Do NOT use the `background` shorthand on a universal selector —
+           that removes background-image. Only clear background-color and
+           shadows so background-image (used for artwork) can still print
+           when the browser's "print background" option is enabled. */
+        html, body, .sheet-wrapper, .print-card-compact, .card-item {
+          background-color: transparent !important;
+          box-shadow: none !important;
+        }
+
+        /* Remove decorative shadows globally but preserve background-image */
+        *, *::before, *::after {
+          box-shadow: none !important;
+        }
+
+        /* Ensure all visible text is black */
+        body, body * {
+          color: #000 !important;
+          -webkit-print-color-adjust: exact !important;
+        }
+
+        /* Icons */
+        .material-symbols-outlined {
+          color: #000 !important;
+        }
+
+        /* Targeted border color enforcement (avoid global * rule) */
+        .print-card-compact, .card-item, input, select, textarea, .sheet-wrapper {
+          border-color: #000 !important;
+        }
+
+        .print-card-compact {
+          box-shadow: none !important;
+          border: 0.5pt solid #000 !important;
+          padding: 1.5mm !important;
+          background-color: transparent !important;
+        }
+
+        /* Form fields / compact inputs */
+        input, select, textarea, .print-input-compact {
+          color: #000 !important;
+          border-color: #000 !important;
+          background-color: transparent !important;
+        }
+
+        ::placeholder { color: #000 !important; opacity: 0.8 !important; }
+
+        /* Keep UI-hidden helpers hidden */
+        .no-print { display: none !important; }
+
+        /* -----------------------------
+           Print fixes requested:
+           1) Show bottom field labels in print
+           2) Make image-frame margins transparent
+           ----------------------------- */
+
+        /* 1) Show the small field labels that were hidden with `print:hidden`.
+           Target only the label spans inside a card so tooltips and other
+           hidden UI remain hidden. */
+        .card-item span.print\:hidden.font-semibold {
+          display: inline-block !important;
+          color: #111 !important;
+          font-size: 9pt !important;
+          opacity: 0.95 !important;
+          margin-bottom: 0.5mm !important;
+          line-height: 1 !important;
+        }
+
+        /* 2) Force the image wrapper / placeholder background to be transparent
+           (overrides Tailwind's `print:bg-white` while PRESERVING inline background-image).
+           IMPORTANT: do NOT use the `background` shorthand here — that removes background-image. */
+        .card-item .print-image-fix,
+        .card-item .print-image-wrapper,
+        .card-item .print\:bg_white,
+        .card-item .relative.flex-1 {
+          /* make the frame/background transparent but keep any background-image */
+          background-color: transparent !important;
+          /* DO NOT set `background` or `background-image` here */
+          box-shadow: none !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        /* Target elements that use inline background-image (preserve and reinforce printability) */
+        .card-item .absolute.bg-contain[style*="background-image"] {
+          background-color: transparent !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          background-repeat: no-repeat !important;
+          background-position: center center !important;
+          background-size: contain !important;
+        }
+
+        /* If an <img> is present inside the card, ensure it prints */
+        .card-item img {
+          display: block !important;
+          max-width: 100% !important;
+          height: auto !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        /* Also ensure compact inputs that used white backgrounds are transparent */
+        .card-item .print-input-compact,
+        .card-item input.print\:bg-white {
+          background-color: transparent !important;
+          box-shadow: none !important;
+        }
+
+      }
+
+      .font-variation-FILL {
+        font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+    </style>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+  <body class="bg-background-light dark:bg-background-dark font-display antialiased h-screen overflow-hidden transition-colors duration-500">
+    <div id="root" class="h-full w-full flex flex-col"></div>
+
+    <!-- MAIN APPLICATION SCRIPT -->
+    <script type="text/babel" data-presets="env,react">
+      const { useState, useEffect, useCallback, useRef, useMemo } = React;
+      const { createRoot } = ReactDOM;
+
+      const ITEMS_PER_PAGE = 8; // Always 8 items per page (4x2)
+      const STORAGE_KEY = 'art_catalog_data';
+      const SETTINGS_KEY = 'art_catalog_settings';
+
+      // --- CONSTANTS ---
+      const DEFAULT_SETTINGS = {
+          categories: ["Oil on Canvas", "Acrylic", "Watercolor", "Digital Print", "Sculpture", "Photography", "Mixed Media", "Graphite", "Ink", "Lithograph"],
+          locations: ["Warehouse A", "Warehouse B", "Main Gallery", "Archive Room", "Safe", "Lobby", "Corridor", "Lending", "Restoration"],
+      };
+
+      const INITIAL_ITEMS = [
+        {
+          id: "1",
+          title: "Sunset Boulevard",
+          category: "Oil on Canvas",
+          location: "Warehouse A, Rack 4",
+          remarks: "",
+          rating: 3,
+          priceLevel: 2,
+          imageUrl: "https://picsum.photos/id/1015/600/900",
+          orientation: "portrait"
+        },
+        {
+          id: "2",
+          title: "The Void",
+          category: "Acrylic",
+          location: "Main Gallery",
+          remarks: "",
+          rating: 3,
+          priceLevel: 3,
+          imageUrl: "https://picsum.photos/id/1016/600/900",
+          orientation: "portrait"
+        },
+        {
+          id: "3",
+          title: "Geometric Study 04",
+          category: "Digital Print",
+          location: "Archive Room B",
+          remarks: "",
+          rating: 2,
+          priceLevel: 1,
+          imageUrl: "https://picsum.photos/id/1024/600/900",
+          orientation: "portrait"
+        }
+      ];
+
+      const MOCK_IMAGES = [
+          "https://picsum.photos/id/1060/600/900",
+          "https://picsum.photos/id/1062/600/900",
+          "https://picsum.photos/id/1069/600/900",
+          "https://picsum.photos/id/1070/600/900",
+          "https://picsum.photos/id/1080/600/900",
+      ];
+
+      // --- HELPERS ---
+      
+      const compressImage = (file, maxWidth = 800, quality = 0.7) => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target.result;
+            img.onload = () => {
+              const elem = document.createElement('canvas');
+              let width = img.width;
+              let height = img.height;
+
+              if (width > height) {
+                if (width > maxWidth) {
+                  height = Math.round(height * (maxWidth / width));
+                  width = maxWidth;
+                }
+              } else {
+                if (height > maxWidth) {
+                  width = Math.round(width * (maxWidth / height));
+                  height = maxWidth;
+                }
+              }
+
+              elem.width = width;
+              elem.height = height;
+              const ctx = elem.getContext('2d');
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(elem.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = (e) => reject(e);
+          };
+          reader.onerror = (e) => reject(e);
+        });
+      };
+      
+      const extractUrlFromHtml = (input) => {
+        if (!input) return null;
+        const text = input.trim();
+        if (text.includes('<') && text.includes('>')) {
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const img = doc.querySelector('img');
+                if (img && img.src) return img.src;
+                const div = doc.querySelector('div, span');
+                if (div && div.style.backgroundImage) {
+                    const match = div.style.backgroundImage.match(/url\(["']?([^"']*)["']?\)/);
+                    if (match && match[1]) return match[1];
+                }
+            } catch (e) { console.error(e); }
+        }
+        const mdMatch = text.match(/!\[.*?\]\((.*?)\)/);
+        if (mdMatch && mdMatch[1]) return mdMatch[1];
+        if (text.startsWith('http') || text.startsWith('data:image')) return text;
+        return null;
+      };
+
+      const extractAllImagesFromHtml = (htmlContent) => {
+         try {
+             const parser = new DOMParser();
+             const doc = parser.parseFromString(htmlContent, 'text/html');
+             const imgs = doc.querySelectorAll('img');
+             return Array.from(imgs)
+                 .map(img => img.src)
+                 .filter(src => src && (src.startsWith('http') || src.startsWith('data:image')));
+         } catch (e) {
+             return [];
+         }
+      };
+
+      // --- GENERATE STANDALONE VIEWER HTML ---
+      const generateViewerHtml = (items) => {
+        const itemsJson = JSON.stringify(items);
+        const scriptEnd = '<' + '/script>';
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Art Catalog Viewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com">${scriptEnd}
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { primary: "#22c55e" },
+          fontFamily: { display: "Inter, Noto Sans JP, sans-serif" }
+        }
+      }
+    };
+  ${scriptEnd}
+  <style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      display: inline-block;
+      line-height: 1;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      direction: ltr;
+    }
+    .font-variation-FILL {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-gray-100 font-display antialiased min-h-screen">
+  <div id="root"></div>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js">${scriptEnd}
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js">${scriptEnd}
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js">${scriptEnd}
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+    const { createRoot } = ReactDOM;
+    
+    const CATALOG_DATA = ${itemsJson};
+
+    // Image Zoom Modal Component
+    const ImageZoomModal = ({ imageUrl, title, onClose }) => {
+      if (!imageUrl) return null;
+      return (
+        <div 
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
+          onClick={onClose}
+        >
+          <div className="relative max-w-[90vw] max-h-[90vh]">
+            <img 
+              src={imageUrl} 
+              alt={title}
+              className="max-w-none"
+              style={{ 
+                transform: 'scale(2)',
+                transformOrigin: 'center center',
+                maxWidth: '45vw',
+                maxHeight: '45vh',
+                objectFit: 'contain'
+              }}
+            />
+            <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 text-white text-center">
+              <p className="text-sm font-medium">{title}</p>
+              <p className="text-xs text-gray-400 mt-1">Click anywhere to close (4x zoom)</p>
+            </div>
+          </div>
+          <button 
+            className="absolute top-4 right-4 text-white/80 hover:text-white"
+            onClick={onClose}
+          >
+            <span className="material-symbols-outlined text-[32px]">close</span>
+          </button>
+        </div>
+      );
+    };
+
+    const ViewerCard = ({ item, onImageDoubleClick }) => {
+      const orientation = item.orientation || 'portrait';
+      return (
+        <div className="bg-white rounded-xl shadow-md overflow-hidden flex flex-col h-full">
+          <div 
+            className="relative flex-1 min-h-0 w-full flex justify-center items-center bg-gray-50 p-2 cursor-zoom-in"
+            onDoubleClick={() => onImageDoubleClick(item)}
+            title="Double-click to zoom 4x"
+          >
+            <div 
+              className="relative"
+              style={{
+                aspectRatio: orientation === 'landscape' ? '3/2' : '2/3',
+                maxHeight: '100%',
+                maxWidth: '100%',
+                height: orientation === 'landscape' ? 'auto' : '100%',
+                width: orientation === 'landscape' ? '100%' : 'auto'
+              }}
+            >
+              <div 
+                className="absolute inset-0 bg-contain bg-center bg-no-repeat"
+                style={{ backgroundImage: 'url("' + item.imageUrl + '")' }}
+              />
+            </div>
+          </div>
+          <div className="p-3 border-t border-gray-100">
+            <h3 className="font-bold text-gray-900 text-sm mb-1 truncate">{item.title || '(Untitled)'}</h3>
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              <span className="truncate">{item.category}</span>
+              <span className="truncate ml-2">{item.location}</span>
+            </div>
+            <div className="flex items-center justify-between mt-2">
+              <div className="flex gap-0.5">
+                {[1,2,3].map(star => (
+                  <span key={star} className={"material-symbols-outlined text-[16px] " + (star <= item.rating ? "text-yellow-400 font-variation-FILL" : "text-gray-300")}>star</span>
+                ))}
+              </div>
+              {item.remarks && <span className="text-[10px] text-gray-400 truncate max-w-[100px]">{item.remarks}</span>}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [sortBy, setSortBy] = useState('default');
+      const [zoomedItem, setZoomedItem] = useState(null);
+
+      const filteredItems = useMemo(() => {
+        let result = [...CATALOG_DATA];
+        if (searchQuery) {
+          const lower = searchQuery.toLowerCase();
+          result = result.filter(item =>
+            (item.title || '').toLowerCase().includes(lower) ||
+            (item.category || '').toLowerCase().includes(lower) ||
+            (item.location || '').toLowerCase().includes(lower)
+          );
+        }
+        if (sortBy !== 'default') {
+          result.sort((a, b) => {
+            if (sortBy === 'location') return (a.location || '').localeCompare(b.location || '');
+            if (sortBy === 'rating-desc') return (b.rating || 0) - (a.rating || 0);
+            if (sortBy === 'rating-asc') return (a.rating || 0) - (b.rating || 0);
+            return 0;
+          });
+        }
+        return result;
+      }, [searchQuery, sortBy]);
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-white shadow-sm sticky top-0 z-10">
+            <div className="max-w-7xl mx-auto px-4 py-4">
+              <div className="flex flex-col md:flex-row md:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <h1 className="text-xl font-bold text-gray-900">Art Catalog</h1>
+                  <span className="text-[10px] font-medium text-gray-500 border border-gray-200 rounded px-2 py-0.5">Viewer</span>
+                  <span className="text-xs text-gray-400">{CATALOG_DATA.length} items</span>
+                </div>
+                <div className="flex flex-1 gap-3">
+                  <div className="relative flex-1">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+                    <input
+                      type="text"
+                      className="w-full h-10 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+                      placeholder="Search title, category, location..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                  </div>
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">sort</span>
+                    <select
+                      className="h-10 pl-10 pr-8 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none appearance-none cursor-pointer"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                    >
+                      <option value="default">Default Sort</option>
+                      <option value="location">Location (A-Z)</option>
+                      <option value="rating-desc">Rating (High-Low)</option>
+                      <option value="rating-asc">Rating (Low-High)</option>
+                    </select>
+                    <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[18px] pointer-events-none">arrow_drop_down</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+          <main className="flex-1 p-4 md:p-6">
+            <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {filteredItems.map(item => (
+                <div key={item.id} className="aspect-[3/4]">
+                  <ViewerCard item={item} onImageDoubleClick={setZoomedItem} />
+                </div>
+              ))}
+            </div>
+            {filteredItems.length === 0 && (
+              <div className="text-center py-20 text-gray-400">
+                <span className="material-symbols-outlined text-[48px] mb-2">search_off</span>
+                <p>No items found</p>
+              </div>
+            )}
+          </main>
+          <footer className="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
+            Art Catalog Viewer - Read Only | Double-click image to zoom 4x
+          </footer>
+          
+          {zoomedItem && (
+            <ImageZoomModal 
+              imageUrl={zoomedItem.imageUrl} 
+              title={zoomedItem.title}
+              onClose={() => setZoomedItem(null)} 
+            />
+          )}
+        </div>
+      );
+    };
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  ${scriptEnd}
+</body>
+</html>`;
+      };
+
+      // --- COMPONENTS ---
+
+      const SettingsModal = ({ onClose, settings, onUpdateSettings }) => {
+          const [newCat, setNewCat] = useState("");
+          const [newLoc, setNewLoc] = useState("");
+
+          const addCategory = () => {
+              if(!newCat.trim()) return;
+              if(!settings.categories.includes(newCat.trim())) {
+                  onUpdateSettings({
+                      ...settings,
+                      categories: [...settings.categories, newCat.trim()]
+                  });
+              }
+              setNewCat("");
+          };
+
+          const removeCategory = (val) => {
+              onUpdateSettings({
+                  ...settings,
+                  categories: settings.categories.filter(c => c !== val)
+              });
+          };
+
+          const addLocation = () => {
+              if(!newLoc.trim()) return;
+              if(!settings.locations.includes(newLoc.trim())) {
+                  onUpdateSettings({
+                      ...settings,
+                      locations: [...settings.locations, newLoc.trim()]
+                  });
+              }
+              setNewLoc("");
+          };
+
+          const removeLocation = (val) => {
+              onUpdateSettings({
+                  ...settings,
+                  locations: settings.locations.filter(l => l !== val)
+              });
+          };
+
+          return (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+                <div className="bg-white dark:bg-card-dark w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slide-up" style={{animationDuration:'0.4s'}} onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
+                        <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                        <span className="material-symbols-outlined text-gray-500">settings</span>
+                        Settings
+                        </h2>
+                        <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500">
+                        <span className="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+
+                    <div className="overflow-y-auto p-6 space-y-8">
+                        {/* Categories */}
+                        <section>
+                            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">分類プリセット (Categories)</h3>
+                            <div className="flex flex-wrap gap-2 mb-3">
+                                {settings.categories.map(cat => (
+                                    <span key={cat} className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm">
+                                        {cat}
+                                        <button onClick={() => removeCategory(cat)} className="ml-2 hover:text-blue-900 dark:hover:text-white flex items-center">
+                                            <span className="material-symbols-outlined text-[16px]">close</span>
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                            <div className="flex gap-2">
+                                <input 
+                                    type="text" 
+                                    value={newCat} 
+                                    onChange={e => setNewCat(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && addCategory()}
+                                    className="flex-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-800 dark:text-white"
+                                    placeholder="新しい分類を追加..."
+                                />
+                                <button onClick={addCategory} className="bg-primary text-white px-4 py-2 rounded font-bold text-sm hover:bg-green-600">Add</button>
+                            </div>
+                        </section>
+
+                        {/* Locations */}
+                        <section>
+                            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">保管場所プリセット (Locations)</h3>
+                            <div className="flex flex-wrap gap-2 mb-3">
+                                {settings.locations.map(loc => (
+                                    <span key={loc} className="inline-flex items-center px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-sm">
+                                        {loc}
+                                        <button onClick={() => removeLocation(loc)} className="ml-2 hover:text-purple-900 dark:hover:text-white flex items-center">
+                                            <span className="material-symbols-outlined text-[16px]">close</span>
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                            <div className="flex gap-2">
+                                <input 
+                                    type="text" 
+                                    value={newLoc} 
+                                    onChange={e => setNewLoc(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && addLocation()}
+                                    className="flex-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-800 dark:text-white"
+                                    placeholder="新しい場所を追加..."
+                                />
+                                <button onClick={addLocation} className="bg-primary text-white px-4 py-2 rounded font-bold text-sm hover:bg-green-600">Add</button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div className="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 text-center">
+                        <button onClick={onClose} className="bg-gray-800 hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-gray-900 px-8 py-2.5 rounded-lg font-bold shadow-md transition-all">
+                            Done
+                        </button>
+                    </div>
+                </div>
+            </div>
+          );
+      };
+
+      const HelpModal = ({ onClose }) => {
+        return (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+            <div className="bg-white dark:bg-card-dark w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-slide-up" style={{animationDuration:'0.4s'}} onClick={e => e.stopPropagation()}>
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
+                 <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                   <span className="material-symbols-outlined text-primary">menu_book</span>
+                   アプリ操作マニュアル
+                 </h2>
+                 <button onClick={onClose} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500">
+                   <span className="material-symbols-outlined">close</span>
+                 </button>
+              </div>
+              
+              {/* Content */}
+              <div className="overflow-y-auto p-6 space-y-8">
+                 {/* Section 0: Settings */}
+                 <section>
+                    <h3 className="text-lg font-bold text-primary mb-3 flex items-center gap-2">
+                        <span className="material-symbols-outlined">settings</span> 分類と保管場所の入力について
+                    </h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                        カードの入力欄は、クリックして候補から選ぶだけでなく、<span className="font-bold text-gray-800 dark:text-white">キーボードで新しい言葉を直接入力</span>することもできます。
+                    </p>
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-100 dark:border-blue-900/50">
+                        <p className="text-xs text-blue-800 dark:text-blue-200">
+                            <strong>💡 ヒント:</strong><br/>
+                            よく使う候補（プリセット）を編集したい場合は、画面上部の <span className="inline-flex items-center justify-center bg-gray-200 dark:bg-gray-700 w-5 h-5 rounded"><span className="material-symbols-outlined text-[14px]">settings</span></span> アイコンボタンを押してください。<br/>
+                            設定画面から、リストの追加や削除ができます。
+                        </p>
+                    </div>
+                 </section>
+
+                 {/* Section 1: Images */}
+                 <section>
+                   <h3 className="text-lg font-bold text-primary mb-3 flex items-center gap-2">
+                      <span className="material-symbols-outlined">image</span> 画像登録の裏技
+                   </h3>
+                   <ul className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+                      <li className="flex gap-3">
+                         <span className="material-symbols-outlined text-gray-400">drag_indicator</span>
+                         <div>
+                            <span className="font-bold text-gray-800 dark:text-white block">ドラッグ＆ドロップで更新</span>
+                            <span>PCのフォルダから画像ファイルを、直接カードの上にドロップしてください。自動で圧縮・最適化して登録されます。</span>
+                         </div>
+                      </li>
+                      <li className="flex gap-3">
+                         <span className="material-symbols-outlined text-gray-400">link</span>
+                         <div>
+                            <span className="font-bold text-gray-800 dark:text-white block">URL / HTML ホットリンク</span>
+                            <span>画像の枠をクリックして、画像のURLや、Webサイトの <code>&lt;img&gt;</code> タグをそのまま貼り付けられます。</span>
+                         </div>
+                      </li>
+                      <li className="flex gap-3">
+                         <span className="material-symbols-outlined text-gray-400">folder_zip</span>
+                         <div>
+                             <span className="font-bold text-gray-800 dark:text-white block">フォルダ丸ごと取り込み</span>
+                             <span>ヘッダーのフォルダアイコンから、画像がたくさん入ったフォルダを選ぶと、一気にカタログに取り込めます。</span>
+                         </div>
+                      </li>
+                   </ul>
+                 </section>
+
+                 {/* Section 2: Batch Operations */}
+                 <section>
+                   <h3 className="text-lg font-bold text-primary mb-3 flex items-center gap-2">
+                      <span className="material-symbols-outlined">checklist</span> Batch Commander (一括編集)
+                   </h3>
+                   <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
+                       <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">大量のデータを一瞬で整理するための機能です。</p>
+                       <ol className="list-decimal list-inside space-y-1 text-sm text-gray-600 dark:text-gray-300 ml-1">
+                          <li>カード左上の<span className="inline-flex items-center justify-center w-4 h-4 bg-primary text-white rounded text-[10px] mx-1">✓</span>をクリックして選択（複数可）。</li>
+                          <li>画面下に黒い「コマンドバー」が出現します。</li>
+                          <li>分類、保管場所、評価を入力してEnterキーを押すと、選択した全アイテムが一括更新されます。</li>
+                       </ol>
+                   </div>
+                 </section>
+
+                 {/* Section 3: Copy & Print */}
+                 <section>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                        <h4 className="font-bold text-gray-800 dark:text-white mb-1 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[18px]">content_copy</span> 複製 (Clone)
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          カード右上のコピーボタンを押すと、その内容を複製した新しいカードが隣に作成されます。シリーズ作品の入力に最適です。
+                        </p>
+                     </div>
+                     <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                        <h4 className="font-bold text-gray-800 dark:text-white mb-1 flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[18px]">print</span> A4印刷
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          「Print」ボタンを押すと、A4用紙にきれいに収まるグリッドレイアウトで出力されます。
+                        </p>
+                     </div>
+                   </div>
+                 </section>
+              </div>
+              
+              {/* Footer */}
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 text-center">
+                  <button onClick={onClose} className="bg-primary hover:bg-green-600 text-white px-8 py-2.5 rounded-lg font-bold shadow-md transition-all active:scale-95">
+                      わかった！ (Close)
+                  </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const BatchActionBar = ({ selectedCount, onClear, onDelete, onUpdateCategory, onUpdateLocation, onUpdateRating }) => {
+          const [catInput, setCatInput] = useState("");
+          const [locInput, setLocInput] = useState("");
+
+          return (
+              <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1a1c1e] text-white rounded-xl shadow-2xl z-50 flex items-center p-2 pr-4 gap-3 animate-slide-up border border-gray-700 max-w-[90vw] overflow-x-auto no-scrollbar">
+                  <div className="flex items-center gap-2 pl-2 border-r border-gray-700 pr-3">
+                      <div className="bg-primary text-white text-[11px] font-bold px-1.5 rounded min-w-[20px] text-center">
+                        {selectedCount}
+                      </div>
+                      <span className="text-xs font-medium whitespace-nowrap">Selected</span>
+                      <button onClick={onClear} className="ml-1 text-gray-400 hover:text-white">
+                          <span className="material-symbols-outlined text-[18px]">close</span>
+                      </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                      <div className="relative group">
+                          <input 
+                            type="text" 
+                            list="category-options"
+                            className="bg-gray-800 border-none text-xs rounded px-2 py-1.5 w-28 focus:ring-1 focus:ring-primary text-white placeholder-gray-500"
+                            placeholder="Set Category..."
+                            value={catInput}
+                            onChange={(e) => setCatInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if(e.key === 'Enter' && catInput) {
+                                    onUpdateCategory(catInput);
+                                    setCatInput("");
+                                }
+                            }}
+                          />
+                          <button 
+                            onClick={() => { if(catInput) { onUpdateCategory(catInput); setCatInput(""); }}}
+                            className="absolute right-1 top-1/2 -translate-y-1/2 text-primary opacity-50 hover:opacity-100"
+                          >
+                             <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                          </button>
+                      </div>
+
+                      <div className="relative group">
+                          <input 
+                            type="text" 
+                            list="location-options"
+                            className="bg-gray-800 border-none text-xs rounded px-2 py-1.5 w-28 focus:ring-1 focus:ring-primary text-white placeholder-gray-500"
+                            placeholder="Set Location..."
+                            value={locInput}
+                            onChange={(e) => setLocInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if(e.key === 'Enter' && locInput) {
+                                    onUpdateLocation(locInput);
+                                    setLocInput("");
+                                }
+                            }}
+                          />
+                          <button 
+                            onClick={() => { if(locInput) { onUpdateLocation(locInput); setLocInput(""); }}}
+                            className="absolute right-1 top-1/2 -translate-y-1/2 text-primary opacity-50 hover:opacity-100"
+                          >
+                             <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                          </button>
+                      </div>
+                  </div>
+
+                  <div className="h-6 w-px bg-gray-700"></div>
+
+                  <div className="flex gap-0.5">
+                      {[1, 2, 3].map(star => (
+                          <button key={star} onClick={() => onUpdateRating(star)} className="hover:scale-110 transition-transform">
+                              <span className="material-symbols-outlined text-[18px] text-gray-400 hover:text-yellow-400">star</span>
+                          </button>
+                      ))}
+                  </div>
+
+                  <div className="h-6 w-px bg-gray-700"></div>
+
+                  <button 
+                    onClick={onDelete}
+                    className="flex items-center justify-center w-8 h-8 rounded bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition-colors"
+                    title="Delete Selected"
+                  >
+                      <span className="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
+              </div>
+          );
+      };
+
+      const Header = ({ 
+        onPrint, 
+        onAddRandom, 
+        onToggleTheme, 
+        isDark,
+        searchQuery,
+        onSearchChange,
+        sortBy,
+        onSortChange,
+        onExport,
+        onExportViewer,
+        onImport,
+        onBulkImport,
+        onInstall,
+        canInstall,
+        onShowHelp,
+        onShowSettings
+      }) => {
+        const tooltipClass = "absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 print:hidden font-medium";
+        const inputBaseClass = "h-11 bg-white dark:bg-card-dark border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-[#1a1c1e] dark:text-white focus:ring-2 focus:ring-[#22c55e] focus:border-[#22c55e] transition-all outline-none placeholder-gray-400";
+        
+        const fileInputRef = useRef(null);
+        const folderInputRef = useRef(null);
+
+        const handleFileChange = (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          onImport(file);
+          e.target.value = '';
+        };
+
+        const handleFolderChange = (e) => {
+            const files = e.target.files;
+            if(files && files.length > 0) {
+                onBulkImport(files);
+            }
+            e.target.value = '';
+        };
+
+        return (
+          <header className="no-print w-full flex flex-col px-6 pt-5 pb-4 gap-4 bg-background-light dark:bg-background-dark transition-colors flex-none z-40">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <h1 className="text-[#1a1c1e] dark:text-white text-[22px] font-bold leading-none">
+                  Art Catalog
+                </h1>
+                <span className="text-[11px] font-medium text-gray-500 border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-card-dark rounded-md px-2.5 py-1 shadow-sm">
+                  Full Version
+                </span>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                {canInstall && (
+                  <button 
+                      onClick={onInstall}
+                      className="group relative flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-all shadow-sm animate-pulse"
+                  >
+                      <span className="material-symbols-outlined text-[24px]">install_desktop</span>
+                      <span className={tooltipClass}>Install App</span>
+                  </button>
+                )}
+
+                <input 
+                    type="file"
+                    ref={folderInputRef}
+                    onChange={handleFolderChange}
+                    webkitdirectory="" 
+                    directory="" 
+                    multiple
+                    className="hidden"
+                />
+
+                <button 
+                    onClick={() => folderInputRef.current.click()}
+                    className="group relative flex items-center justify-center w-10 h-10 rounded-lg bg-gray-200/50 dark:bg-card-dark text-gray-700 dark:text-gray-300 hover:bg-gray-200 transition-all shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[24px]">folder_open</span>
+                  <span className={tooltipClass}>Projects (Import Folder)</span>
+                </button>
+                
+                <button 
+                  onClick={onToggleTheme}
+                  className="group relative flex items-center justify-center w-10 h-10 rounded-lg bg-gray-200/50 dark:bg-card-dark text-gray-700 dark:text-gray-300 hover:bg-gray-200 transition-all shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[24px]">
+                      {isDark ? 'light_mode' : 'dark_mode'}
+                  </span>
+                  <span className={tooltipClass}>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+                </button>
+
+                <button 
+                  onClick={onShowSettings}
+                  className="group relative flex items-center justify-center w-10 h-10 rounded-lg bg-gray-200/50 dark:bg-card-dark text-gray-700 dark:text-gray-300 hover:bg-gray-200 transition-all shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[24px]">settings</span>
+                  <span className={tooltipClass}>Settings</span>
+                </button>
+
+                <button 
+                  onClick={onShowHelp}
+                  className="group relative flex items-center justify-center w-10 h-10 rounded-lg bg-orange-500 text-white hover:bg-orange-600 transition-all shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[24px]">help</span>
+                  <span className={tooltipClass}>Help / Manual</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col md:flex-row gap-3 w-full">
+              <div className="relative flex-1 group">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">search</span>
+                <input 
+                  type="text"
+                  className={`${inputBaseClass} w-full pl-10 pr-4`}
+                  placeholder="Search title or category..."
+                  value={searchQuery}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                />
+              </div>
+
+              <div className="relative w-full md:w-48 group">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[20px]">sort</span>
+                <select 
+                  className={`${inputBaseClass} w-full pl-10 pr-8 appearance-none cursor-pointer`}
+                  value={sortBy}
+                  onChange={(e) => onSortChange(e.target.value)}
+                >
+                  <option value="default">Default Sort</option>
+                  <option value="location">Location (A-Z)</option>
+                  <option value="rating-desc">Rating (High-Low)</option>
+                  <option value="rating-asc">Rating (Low-High)</option>
+                </select>
+                <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[20px] pointer-events-none">arrow_drop_down</span>
+              </div>
+
+              <div className="flex gap-3 flex-none">
+                <button 
+                  onClick={onPrint}
+                  className="group relative h-11 px-6 flex items-center justify-center gap-2 rounded-lg bg-[#22c55e] text-white shadow-sm hover:brightness-105 active:scale-[0.99] transition-all whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-[24px]">print</span>
+                  <span className="font-semibold text-sm hidden sm:inline">Print</span>
+                  <span className={tooltipClass}>Print Catalog</span>
+                </button>
+                
+                <div className="h-8 w-px bg-gray-300 dark:bg-gray-700 self-center mx-1"></div>
+
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFileChange} 
+                  accept=".json" 
+                  className="hidden" 
+                />
+
+                <button 
+                  onClick={() => fileInputRef.current.click()}
+                  className="group relative h-11 w-11 flex items-center justify-center rounded-lg bg-[#e2e8f0] dark:bg-card-dark text-[#1a1c1e] dark:text-white shadow-sm hover:bg-gray-300/80 active:scale-[0.99] transition-all"
+                >
+                  <span className="material-symbols-outlined text-[24px]">file_open</span>
+                  <span className={tooltipClass}>Import JSON</span>
+                </button>
+
+                <button 
+                  onClick={onExport}
+                  className="group relative h-11 w-11 flex items-center justify-center rounded-lg bg-[#e2e8f0] dark:bg-card-dark text-[#1a1c1e] dark:text-white shadow-sm hover:bg-gray-300/80 active:scale-[0.99] transition-all"
+                >
+                  <span className="material-symbols-outlined text-[24px]">save</span>
+                  <span className={tooltipClass}>Download JSON</span>
+                </button>
+
+                <button 
+                  onClick={onExportViewer}
+                  className="group relative h-11 w-11 flex items-center justify-center rounded-lg bg-indigo-500 text-white shadow-sm hover:bg-indigo-600 active:scale-[0.99] transition-all"
+                >
+                  <span className="material-symbols-outlined text-[24px]">web</span>
+                  <span className={tooltipClass}>Export Viewer HTML</span>
+                </button>
+
+                <button 
+                  onClick={onAddRandom}
+                  className="group relative h-11 w-11 flex items-center justify-center rounded-lg bg-[#e2e8f0] dark:bg-card-dark text-[#1a1c1e] dark:text-white shadow-sm hover:bg-gray-300/80 active:scale-[0.99] transition-all"
+                >
+                  <span className="material-symbols-outlined text-[24px]">add</span>
+                  <span className={tooltipClass}>Add Item</span>
+                </button>
+              </div>
+            </div>
+          </header>
+        );
+      };
+
+      const EmptyCard = ({ onAdd }) => {
+          return (
+              <div 
+                  onClick={onAdd}
+                  className="group relative flex flex-col rounded-lg border-2 border-dashed border-gray-200 dark:border-gray-700 bg-white/40 dark:bg-card-dark/40 items-center justify-center p-10 text-center h-full transition-all hover:bg-white/80 cursor-pointer print:hidden shadow-sm"
+              >
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="bg-gray-800 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap">Create New</span>
+                  </div>
+                  
+                  <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 mb-5 shadow-sm group-hover:scale-105 transition-all">
+                      <span className="material-symbols-outlined text-[48px] text-gray-300 dark:text-gray-600 group-hover:text-[#22c55e]">upload_file</span>
+                  </div>
+                  <h3 className="text-[19px] font-bold text-[#1a1c1e] dark:text-white mb-1.5">Add New Artwork</h3>
+                  <p className="text-sm text-gray-400 dark:text-gray-500">Select image files</p>
+              </div>
+          );
+      };
+
+      const ArtCard = ({ item, onUpdate, onDelete, onClone, selected, onToggleSelect, hasSelection }) => {
+        const [isDragging, setIsDragging] = useState(false);
+        const orientation = item.orientation || 'portrait';
+
+        const handleInputChange = (e, field) => {
+          onUpdate(item.id, { [field]: e.target.value });
+        };
+
+        const handleImageClick = () => {
+          const input = prompt("Paste Image URL or HTML <img> tag (Hotlink):", item.imageUrl);
+          if (!input) return;
+
+          const url = extractUrlFromHtml(input);
+
+          if (url && url !== item.imageUrl) {
+            onUpdate(item.id, { imageUrl: url });
+          } else if (!url && input.trim()) {
+             onUpdate(item.id, { imageUrl: input.trim() });
+          }
+        };
+        
+        const handleDragOver = (e) => {
+            e.preventDefault();
+            setIsDragging(true);
+        };
+        
+        const handleDragLeave = (e) => {
+            e.preventDefault();
+            setIsDragging(false);
+        };
+        
+        const handleDrop = async (e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                const file = e.dataTransfer.files[0];
+                if (file.type.startsWith('image/')) {
+                    try {
+                        const optimizedDataUrl = await compressImage(file, 800, 0.7);
+                        onUpdate(item.id, { imageUrl: optimizedDataUrl });
+                    } catch (err) {
+                        console.error(err);
+                        alert("Failed to process image.");
+                    }
+                }
+            }
+        };
+
+        const toggleOrientation = (e) => {
+            e.stopPropagation();
+            onUpdate(item.id, { orientation: orientation === 'portrait' ? 'landscape' : 'portrait' });
+        };
+
+        return (
+          <div 
+            className={`group card-item relative flex flex-col bg-white dark:bg-[#1e293b] print:bg-white rounded-lg p-3 print:p-0 h-full transition-all print-card-compact overflow-hidden
+                ${selected ? 'ring-4 ring-primary ring-offset-2 dark:ring-offset-gray-900 border-transparent z-10' : 'border border-gray-100 dark:border-gray-800 print:border print:border-gray-400'}
+            `}
+          >
+            {/* Checkbox Overlay */}
+            <div 
+                className={`no-print absolute top-2 left-2 z-30 w-6 h-6 rounded border bg-white flex items-center justify-center cursor-pointer transition-all duration-200 shadow-sm
+                  ${selected ? 'opacity-100 border-primary bg-primary text-white scale-110' : hasSelection ? 'opacity-100 border-gray-300 text-transparent' : 'opacity-0 group-hover:opacity-100 border-gray-300 text-transparent hover:border-primary'}
+                `}
+                onClick={(e) => { e.stopPropagation(); onToggleSelect(); }}
+                title="Select item for batch editing"
+            >
+                 <span className="material-symbols-outlined text-[18px] font-bold">check</span>
+            </div>
+
+            {/* Delete Button */}
+            <button 
+              onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
+              className="group/delete no-print absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+              title="Delete Item"
+            >
+              <span className="material-symbols-outlined text-[14px]">close</span>
+            </button>
+            
+            {/* Clone Button */}
+             <button 
+              onClick={(e) => { e.stopPropagation(); onClone(item.id); }}
+              className="group/clone no-print absolute top-1 right-8 w-6 h-6 rounded-full bg-blue-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+              title="Duplicate Item"
+            >
+              <span className="material-symbols-outlined text-[14px]">content_copy</span>
+            </button>
+
+            {/* Image Wrapper - FIXED Height (60%) but flexible image inside */}
+            <div 
+              className={`relative flex-1 min-h-0 w-full mb-1.5 print:mb-1 flex justify-center items-center bg-gray-50 dark:bg-gray-900 print:bg-white rounded overflow-hidden cursor-pointer shadow-sm group/image print:shadow-none print-image-fix transition-all
+                 ${isDragging ? 'ring-2 ring-primary bg-primary/10' : ''}
+              `}
+              onClick={handleImageClick}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              title="Click to paste URL, or Drag & Drop image file here"
+            >
+               {/* 
+                  Inner Container for Aspect Ratio Logic.
+                  Always fit the longest side within the container (contain behavior).
+                  Portrait (2:3) -> Tall images fit by height
+                  Landscape (3:2) -> Wide images fit by width
+               */}
+               <div 
+                  className="relative transition-all duration-300 print-image-fix pointer-events-none"
+                  style={{
+                      aspectRatio: orientation === 'landscape' ? '3/2' : '2/3',
+                      maxHeight: '100%',
+                      maxWidth: '100%',
+                      height: orientation === 'landscape' ? 'auto' : '100%',
+                      width: orientation === 'landscape' ? '100%' : 'auto'
+                  }}
+               >
+                    <div 
+                      className="absolute inset-0 bg-contain bg-center bg-no-repeat transition-transform duration-500 group-hover/image:scale-105 print:!scale-100 print-image-fix" 
+                      style={{ backgroundImage: `url("${item.imageUrl}")` }}
+                    />
+               </div>
+               
+               {/* Orientation Toggle Button ON IMAGE */}
+               <button 
+                  onClick={toggleOrientation}
+                  className="absolute bottom-1 right-1 no-print z-20 p-1 bg-white/80 dark:bg-black/60 rounded hover:bg-white dark:hover:bg-black text-gray-700 dark:text-gray-200 shadow-sm opacity-0 group-hover/image:opacity-100 transition-opacity"
+                  title="Rotate Image"
+               >
+                  <span className="material-symbols-outlined text-[18px]">crop_rotate</span>
+               </button>
+
+                <div className={`absolute inset-0 transition-colors no-print flex items-center justify-center pointer-events-none ${isDragging ? 'bg-primary/20 opacity-100' : 'hover:bg-black/5 group-hover/image:opacity-100 opacity-0'}`}>
+                   <span className="bg-black/50 text-white text-[10px] px-2 py-1 rounded backdrop-blur-sm">
+                     {isDragging ? 'Drop Image' : 'Paste HTML / Drag File'}
+                   </span>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-1 print:gap-0.5 flex-none">
+              <div className="flex flex-col">
+                <span className="text-[9px] text-gray-500 dark:text-gray-400 print:hidden font-semibold mb-0.5">作品名</span>
+                <input 
+                  className="w-full bg-transparent border-none p-0 text-[#1a1c1e] dark:text-white print:text-black font-bold text-[13px] print:text-[11px] focus:ring-0 placeholder-gray-200 print:placeholder-transparent"
+                  placeholder="作品名"
+                  type="text"
+                  value={item.title}
+                  onChange={(e) => handleInputChange(e, 'title')}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 print:gap-1">
+                <div className="flex flex-col">
+                  <span className="text-[9px] text-gray-500 dark:text-gray-400 print:hidden font-semibold mb-0.5">分類</span>
+                  <input 
+                    list="category-options"
+                    className="w-full bg-white dark:bg-gray-800 print:bg-transparent rounded border border-gray-200 dark:border-gray-700 print:border-none print:p-0 px-1.5 py-1 text-[10px] text-[#475569] dark:text-gray-300 print:text-black focus:border-[#22c55e] focus:ring-0 transition-colors print-input-compact"
+                    placeholder="Select or type..."
+                    type="text"
+                    value={item.category}
+                    onChange={(e) => handleInputChange(e, 'category')}
+                    autoComplete="off"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] text-gray-500 dark:text-gray-400 print:hidden font-semibold mb-0.5">保管場所</span>
+                  <input 
+                    list="location-options"
+                    className="w-full bg-white dark:bg-gray-800 print:bg-transparent rounded border border-gray-200 dark:border-gray-700 print:border-none print:p-0 px-1.5 py-1 text-[10px] text-[#475569] dark:text-gray-300 print:text-black focus:border-[#22c55e] focus:ring-0 transition-colors print-input-compact"
+                    placeholder="Select or type..."
+                    type="text"
+                    value={item.location}
+                    onChange={(e) => handleInputChange(e, 'location')}
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 items-center mt-1">
+                <div className="flex flex-col w-[66%]">
+                  <input 
+                    className="w-full bg-white dark:bg-gray-800 print:bg-transparent rounded border border-gray-200 dark:border-gray-700 print:border-none print:p-0 px-1.5 py-1 text-[10px] text-[#475569] dark:text-gray-300 print:text-black focus:border-[#22c55e] focus:ring-0 transition-colors print-input-compact"
+                    placeholder="備考"
+                    type="text"
+                    value={item.remarks}
+                    onChange={(e) => handleInputChange(e, 'remarks')}
+                  />
+                </div>
+                
+                <div className="flex flex-col flex-1 justify-end items-end">
+                   <div className="flex gap-0.5">
+                      {[1, 2, 3].map((star) => (
+                          <button 
+                              key={star}
+                              type="button"
+                              onClick={() => onUpdate(item.id, { rating: star })}
+                              className="focus:outline-none hover:scale-110 transition-transform print:hover:scale-100"
+                          >
+                              <span className={`material-symbols-outlined text-[20px] 
+                                  ${star <= item.rating 
+                                      ? 'text-yellow-400 font-variation-FILL print:text-black print-force-outline' 
+                                      : 'text-gray-200 dark:text-gray-700 print:hidden'
+                                  }`}>
+                                  star
+                              </span>
+                          </button>
+                      ))}
+                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const App = () => {
+        const [items, setItems] = useState(() => {
+          try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            let parsed = saved ? JSON.parse(saved) : INITIAL_ITEMS;
+            return parsed.map(i => ({...i, orientation: i.orientation || 'portrait'}));
+          } catch (e) {
+            console.error("Failed to load items from storage", e);
+            return INITIAL_ITEMS;
+          }
+        });
+
+        const [settings, setSettings] = useState(() => {
+            try {
+                const saved = localStorage.getItem(SETTINGS_KEY);
+                return saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
+            } catch (e) {
+                console.error("Failed to load settings from storage", e);
+                return DEFAULT_SETTINGS;
+            }
+        });
+
+        const [isDark, setIsDark] = useState(false);
+        const [searchQuery, setSearchQuery] = useState("");
+        const [sortBy, setSortBy] = useState("default");
+        const [deferredPrompt, setDeferredPrompt] = useState(null);
+        const [selectedIds, setSelectedIds] = useState(new Set());
+        const [showHelp, setShowHelp] = useState(false);
+        const [showSettings, setShowSettings] = useState(false);
+        
+        const containerRef = useRef(null);
+
+        useEffect(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+                alert("LocalStorage is full. Please Export Data.");
+            }
+          }
+        }, [items]);
+
+        useEffect(() => {
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch (e) {
+                console.error("Failed to save settings", e);
+            }
+        }, [settings]);
+
+        // --- PRESETS CALCULATION ---
+        const categoryOptions = useMemo(() => {
+            const fromItems = new Set(items.map(i => i.category).filter(Boolean));
+            // Merge existing items data with settings presets
+            settings.categories.forEach(c => fromItems.add(c));
+            return Array.from(fromItems).sort();
+        }, [items, settings.categories]);
+
+        const locationOptions = useMemo(() => {
+            const fromItems = new Set(items.map(i => i.location).filter(Boolean));
+            // Merge existing items data with settings presets
+            settings.locations.forEach(l => fromItems.add(l));
+            return Array.from(fromItems).sort();
+        }, [items, settings.locations]);
+
+        // --- GLOBAL PASTE HANDLER FOR BULK IMPORT ---
+        useEffect(() => {
+          const handler = (e) => {
+             try {
+                // 1. Check for JSON Import (Standard)
+                const text = e.clipboardData.getData('text');
+                let processed = false;
+                
+                if (text) {
+                    try {
+                        const jsonData = JSON.parse(text);
+                        if (Array.isArray(jsonData)) {
+                             if(confirm(`Detected ${jsonData.length} items (JSON) in clipboard. Import?`)) {
+                                 setItems(prev => [...prev, ...jsonData.map(i => ({...i, orientation: i.orientation || 'portrait'}))]);
+                                 processed = true;
+                             }
+                        }
+                    } catch (err) {
+                        // Not JSON, continue to HTML check
+                    }
+                }
+
+                if (processed) return;
+
+                // 2. Check for HTML Image Import (Hotlink Bulk)
+                const html = e.clipboardData.getData('text/html');
+                const contentToScan = html || text;
+                
+                if (contentToScan) {
+                    const extractedImages = extractAllImagesFromHtml(contentToScan);
+                    // Filter duplicates
+                    const uniqueImages = [...new Set(extractedImages)];
+                    
+                    if (uniqueImages.length > 0) {
+                         const message = `Found ${uniqueImages.length} images in clipboard HTML.\n\nBulk Import as new items? (Saves time!)`;
+                         if(confirm(message)) {
+                             const newItems = uniqueImages.map((src, i) => ({
+                                 id: Date.now().toString() + i,
+                                 title: "Imported Image " + (i + 1),
+                                 category: "Unsorted",
+                                 location: "TBD",
+                                 remarks: "Hotlinked via Paste",
+                                 rating: 0,
+                                 priceLevel: 1,
+                                 imageUrl: src,
+                                 orientation: 'portrait'
+                             }));
+                             setItems(prev => [...prev, ...newItems]);
+                         }
+                    }
+                }
+
+            } catch (err) {
+                console.error("Paste handling error", err);
+            }
+          };
+          window.addEventListener('paste', handler);
+          return () => window.removeEventListener('paste', handler);
+        }, []);
+
+        useEffect(() => {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                setIsDark(true);
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                setDeferredPrompt(e);
+            });
+        }, []);
+
+        useEffect(() => {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }, [isDark]);
+
+        const handleAddRandom = () => {
+          const newItem = {
+            id: Date.now().toString(),
+            title: "New Artwork",
+            category: "Painting",
+            location: "Storage",
+            remarks: "",
+            rating: 0,
+            priceLevel: 1,
+            imageUrl: MOCK_IMAGES[Math.floor(Math.random() * MOCK_IMAGES.length)],
+            orientation: 'portrait'
+          };
+          setItems(prev => [newItem, ...prev]);
+        };
+
+        const handleUpdateItem = (id, updates) => {
+          setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
+        };
+
+        const handleDeleteItem = (id) => {
+           if(confirm("Are you sure you want to delete this item?")) {
+               setItems(prev => prev.filter(item => item.id !== id));
+               setSelectedIds(prev => {
+                   const next = new Set(prev);
+                   next.delete(id);
+                   return next;
+               });
+           }
+        };
+        
+        const handleCloneItem = (id) => {
+           const itemToClone = items.find(i => i.id === id);
+           if (!itemToClone) return;
+           
+           const newItem = {
+               ...itemToClone,
+               id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+               title: itemToClone.title + " (Copy)"
+           };
+           
+           // Insert after the original item
+           const index = items.findIndex(i => i.id === id);
+           const newItems = [...items];
+           newItems.splice(index + 1, 0, newItem);
+           setItems(newItems);
+        };
+
+        const handleExport = () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(items));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "art_catalog.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        };
+
+        const handleExportViewer = () => {
+            const viewerHtml = generateViewerHtml(items);
+            const blob = new Blob([viewerHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", url);
+            downloadAnchorNode.setAttribute("download", "art_catalog_viewer.html");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            URL.revokeObjectURL(url);
+        };
+
+        const handleImport = (file) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    if (Array.isArray(json)) {
+                        // Ensure orientation exists
+                        const migrated = json.map(i => ({...i, orientation: i.orientation || 'portrait'}));
+                        setItems(migrated);
+                    } else {
+                        alert("Invalid JSON format");
+                    }
+                } catch (error) {
+                    alert("Error parsing JSON");
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        const handleBulkImport = async (files) => {
+            const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+            
+            if (imageFiles.length === 0) return;
+
+            const message = `フォルダ内に ${imageFiles.length} 枚の画像が見つかりました。\n\n【自動最適化】\n印刷用にサイズを調整(長辺800px)して取り込みます。\nこれによりファイルサイズが大幅に削減されます。\n\n実行しますか？`;
+            
+            if (!confirm(message)) return;
+
+            try {
+                const newItems = await Promise.all(imageFiles.map(async (file, idx) => {
+                    try {
+                        const optimizedDataUrl = await compressImage(file, 800, 0.7);
+                        return {
+                            id: Date.now().toString() + idx + Math.random().toString(36).substr(2, 9),
+                            title: file.name.split('.')[0],
+                            category: "Imported",
+                            location: "TBD",
+                            remarks: "",
+                            rating: 0,
+                            priceLevel: 1,
+                            imageUrl: optimizedDataUrl,
+                            orientation: 'portrait'
+                        };
+                    } catch (e) {
+                        console.error("Failed to compress image", file.name, e);
+                        return null;
+                    }
+                }));
+                
+                const validItems = newItems.filter(i => i !== null);
+                
+                if (validItems.length > 0) {
+                    setItems(prev => [...prev, ...validItems]);
+                    alert(`${validItems.length} 枚の画像を取り込みました。`);
+                }
+            } catch (err) {
+                console.error("Bulk import error", err);
+                alert("画像の取り込み中にエラーが発生しました。");
+            }
+        };
+
+        // --- BATCH OPERATIONS ---
+        const toggleSelection = (id) => {
+            setSelectedIds(prev => {
+                const next = new Set(prev);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+            });
+        };
+
+        const clearSelection = () => setSelectedIds(new Set());
+
+        const batchDelete = () => {
+            if(!confirm(`Delete ${selectedIds.size} items?`)) return;
+            setItems(prev => prev.filter(item => !selectedIds.has(item.id)));
+            clearSelection();
+        };
+
+        const batchUpdateCategory = (newCat) => {
+            setItems(prev => prev.map(item => selectedIds.has(item.id) ? { ...item, category: newCat } : item));
+        };
+
+        const batchUpdateLocation = (newLoc) => {
+             setItems(prev => prev.map(item => selectedIds.has(item.id) ? { ...item, location: newLoc } : item));
+        };
+
+        const batchUpdateRating = (newRating) => {
+             setItems(prev => prev.map(item => selectedIds.has(item.id) ? { ...item, rating: newRating } : item));
+        };
+
+        const handlePrint = () => {
+            window.print();
+        };
+        
+        const handleInstall = async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    setDeferredPrompt(null);
+                }
+            }
+        };
+
+        const filteredItems = useMemo(() => {
+            let result = [...items];
+            
+            if (searchQuery) {
+                const lower = searchQuery.toLowerCase();
+                result = result.filter(item => 
+                    item.title.toLowerCase().includes(lower) || 
+                    item.category.toLowerCase().includes(lower) ||
+                    item.location.toLowerCase().includes(lower)
+                );
+            }
+
+            if (sortBy !== 'default') {
+                result.sort((a, b) => {
+                    if (sortBy === 'location') return a.location.localeCompare(b.location);
+                    if (sortBy === 'rating-desc') return b.rating - a.rating;
+                    if (sortBy === 'rating-asc') return a.rating - b.rating;
+                    return 0;
+                });
+            }
+
+            return result;
+        }, [items, searchQuery, sortBy]);
+
+        // Pagination for Print
+        const paginatedItems = useMemo(() => {
+            const pages = [];
+            for (let i = 0; i < filteredItems.length; i += ITEMS_PER_PAGE) {
+                pages.push(filteredItems.slice(i, i + ITEMS_PER_PAGE));
+            }
+            return pages;
+        }, [filteredItems]);
+
+        return (
+          <div className="h-full flex flex-col relative">
+            <Header 
+              onPrint={handlePrint}
+              onAddRandom={handleAddRandom}
+              onToggleTheme={() => setIsDark(!isDark)}
+              isDark={isDark}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              onExport={handleExport}
+              onExportViewer={handleExportViewer}
+              onImport={handleImport}
+              onBulkImport={handleBulkImport}
+              onInstall={handleInstall}
+              canInstall={!!deferredPrompt}
+              onShowHelp={() => setShowHelp(true)}
+              onShowSettings={() => setShowSettings(true)}
+            />
+            
+            <main ref={containerRef} className="flex-1 overflow-auto bg-gray-50 dark:bg-black/20 p-4 sm:p-6 no-scrollbar zoom-reset-print">
+              
+              {/* DATALISTS FOR PRESETS */}
+              <datalist id="category-options">
+                {categoryOptions.map(o => <option key={o} value={o} />)}
+              </datalist>
+              <datalist id="location-options">
+                {locationOptions.map(o => <option key={o} value={o} />)}
+              </datalist>
+
+              {/* SCREEN VIEW */}
+              <div className="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 no-print pb-28">
+                {filteredItems.map(item => (
+                  <div key={item.id} className="aspect-[3/4]">
+                    <ArtCard 
+                      item={item} 
+                      onUpdate={handleUpdateItem}
+                      onDelete={handleDeleteItem}
+                      onClone={handleCloneItem}
+                      selected={selectedIds.has(item.id)}
+                      onToggleSelect={() => toggleSelection(item.id)}
+                      hasSelection={selectedIds.size > 0}
+                    />
+                  </div>
+                ))}
+                <div className="aspect-[3/4]">
+                  <EmptyCard onAdd={handleAddRandom} />
+                </div>
+              </div>
+
+              {/* PRINT VIEW (Strict Pages) */}
+              <div className="hidden print:block">
+                {paginatedItems.map((pageItems, pageIndex) => (
+                    <div key={pageIndex} className="sheet-wrapper">
+                        <div className="print-grid-container">
+                            {pageItems.map(item => (
+                                <ArtCard 
+                                    key={item.id} 
+                                    item={item} 
+                                    onUpdate={() => {}} 
+                                    onDelete={() => {}}
+                                    onClone={() => {}}
+                                    selected={false}
+                                    onToggleSelect={() => {}}
+                                    hasSelection={false}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                ))}
+              </div>
+
+            </main>
+
+            {/* BATCH ACTION BAR */}
+            {selectedIds.size > 0 && (
+                <BatchActionBar 
+                    selectedCount={selectedIds.size}
+                    onClear={clearSelection}
+                    onDelete={batchDelete}
+                    onUpdateCategory={batchUpdateCategory}
+                    onUpdateLocation={batchUpdateLocation}
+                    onUpdateRating={batchUpdateRating}
+                />
+            )}
+
+            {/* HELP MODAL */}
+            {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+
+            {/* SETTINGS MODAL */}
+            {showSettings && <SettingsModal onClose={() => setShowSettings(false)} settings={settings} onUpdateSettings={setSettings} />}
+          </div>
+        );
+      };
+
+      const root = createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+</body>
+</html>
