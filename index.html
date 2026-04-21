@@ -28,6 +28,10 @@
       };
     </script>
     <style>
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
     body, html { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #f8fafc; }
     .a4-wrapper { width: 794px; min-height: 1123px; margin: 0 auto; background: white; position: relative; }
     .print-only { display: none; }
@@ -172,6 +176,45 @@
     <script type="text/babel" data-presets="env,react">
     const { useState, useEffect, useRef, useCallback } = React;
 
+    // --- TOAST NOTIFICATION SYSTEM ---
+    const Toast = ({ message, type, onClose }) => {
+        const colors = {
+            success: 'bg-emerald-500',
+            error: 'bg-red-500',
+            warning: 'bg-amber-500',
+            info: 'bg-blue-500'
+        };
+        const icons = {
+            success: 'check_circle',
+            error: 'error',
+            warning: 'warning',
+            info: 'info'
+        };
+        
+        useEffect(() => {
+            const timer = setTimeout(onClose, 4000);
+            return () => clearTimeout(timer);
+        }, [onClose]);
+        
+        return (
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${colors[type] || colors.info} animate-slide-in`}>
+                <span className="material-symbols-outlined text-lg">{icons[type] || icons.info}</span>
+                <span>{message}</span>
+                <button onClick={onClose} className="ml-2 opacity-70 hover:opacity-100">
+                    <span className="material-symbols-outlined text-sm">close</span>
+                </button>
+            </div>
+        );
+    };
+
+    const ToastContainer = ({ toasts, removeToast }) => (
+        <div className="fixed top-4 right-4 z-[10000] flex flex-col gap-2 no-print">
+            {toasts.map(t => (
+                <Toast key={t.id} message={t.message} type={t.type} onClose={() => removeToast(t.id)} />
+            ))}
+        </div>
+    );
+
     // --- UTILS ---
     const generateId = () => Math.random().toString(36).substr(2, 9);
     
@@ -191,13 +234,16 @@
                 resolve(cvs.toDataURL('image/jpeg', quality));
                 URL.revokeObjectURL(url);
             };
-            img.onerror = reject;
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('画像の読み込みに失敗しました'));
+            };
             img.src = url;
         });
     };
 
     // --- COMPONENTS ---
-    const Icon = ({ name, className = "", size=20 }) => <span className={`material-symbols-outlined select-none ${className}`} style={{fontSize:`${size}px`}}>{name}</span>;
+    const Icon = ({ name, className = "", size=20, role="img", "aria-label": ariaLabel }) => <span className={`material-symbols-outlined select-none ${className}`} style={{fontSize:`${size}px`}} aria-hidden={role === "img" ? "true" : "false"} role={role} aria-label={ariaLabel || name}>{name}</span>;
 
     const EditableText = ({ value, onChange, className = "", placeholder = "Type here...", multiline = false, rows = 1, align = "left" }) => {
         const ref = useRef(null);
@@ -210,11 +256,11 @@
         
         const baseCls = `bg-transparent border-none outline-none p-0 m-0 w-full resize-none placeholder-gray-300 focus:placeholder-gray-200 focus:bg-blue-50/50 rounded transition-colors ${className}`;
         
-        if (multiline) return <textarea ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} className={baseCls} style={{textAlign: align}} />;
-        return <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={baseCls} style={{textAlign: align}} />;
+        if (multiline) return <textarea ref={ref} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} className={baseCls} style={{textAlign: align}} aria-label={placeholder} aria-multiline="true" />;
+        return <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={baseCls} style={{textAlign: align}} aria-label={placeholder} />;
     };
 
-    const EditableImage = ({ src, onUpdate, className = "", placeholder="Drop Image", maxSize = 1600, quality = 0.85 }) => {
+    const EditableImage = ({ src, onUpdate, className = "", placeholder="Drop Image", maxSize = 1600, quality = 0.85, onToast }) => {
         const [drag, setDrag] = useState(false);
         const [busy, setBusy] = useState(false);
         const ref = useRef(null);
@@ -222,7 +268,16 @@
         const handleFiles = async (files) => {
             if (files?.[0] && files[0].type.startsWith('image/')) {
                 setBusy(true);
-                try { onUpdate(await optimizeImage(files[0], maxSize, quality)); } catch (e) { alert("Failed"); } finally { setBusy(false); }
+                try {
+                    const url = await optimizeImage(files[0], maxSize, quality);
+                    onUpdate(url);
+                    onToast?.(`画像を正常に読み込みました`, 'success');
+                } catch (e) {
+                    const msg = e.message?.includes('読み込み') ? e.message : '画像の処理に失敗しました。別の画像をお試しください。';
+                    onToast?.(msg, 'error');
+                } finally { setBusy(false); }
+            } else if (files?.[0]) {
+                onToast?.('画像形式のファイルのみ対応しています', 'warning');
             }
         };
 
@@ -232,7 +287,7 @@
                  onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDrag(false); }} 
                  onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); handleFiles(e.dataTransfer.files); }} 
                  onClick={() => !busy && ref.current?.click()}>
-                <input type="file" ref={ref} className="hidden" accept="image/*" onChange={e => handleFiles(e.target.files)} />
+                <input type="file" ref={ref} className="hidden" accept="image/*" onChange={e => handleFiles(e.target.files)} aria-label={placeholder} />
                 {src ? (
                     <img src={src} className={`w-full h-full object-cover pointer-events-none transition-transform ${drag ? 'scale-110 blur-sm' : ''} ${busy ? 'opacity-50 grayscale' : ''}`} />
                 ) : (
@@ -280,10 +335,10 @@
             name: "Hero Section",
             icon: "crop_original",
             defaultData: { img: "https://picsum.photos/seed/hero/900/600", title: "Feature Title", desc: "Description text goes here." },
-            render: ({ data, update }) => (
+            render: ({ data, update, onToast, imageOpt }) => (
                 <div className="px-8 py-2">
                     <div className="w-[80%] mx-auto aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden mb-1.5 shadow-sm border border-slate-200">
-                        <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={1600} quality={0.85} />
+                        <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={imageOpt.maxSize} quality={imageOpt.quality} onToast={onToast} />
                     </div>
                     <div>
                         <EditableText value={data.title} onChange={v=>update({title:v})} className="text-xl font-bold text-slate-800 mb-0.5" />
@@ -296,10 +351,10 @@
             name: "Split Feature",
             icon: "vertical_split",
             defaultData: { img: "https://picsum.photos/seed/split/600/600", title: "Detail View", items: [{l:"Dimension",v:"100x100"}, {l:"Weight",v:"500g"}, {l:"Material",v:"Alloy"}] },
-            render: ({ data, update }) => (
+            render: ({ data, update, onToast, imageOpt }) => (
                 <div className="px-8 py-1.5 flex gap-3 items-start">
                     <div className="flex-1 aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden border border-slate-200 self-start">
-                        <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={1000} quality={0.75} />
+                        <EditableImage src={data.img} onUpdate={v=>update({img:v})} maxSize={imageOpt.maxSize} quality={imageOpt.quality} onToast={onToast} />
                     </div>
                     <div className="flex-1 flex flex-col">
                         <EditableText value={data.title} onChange={v=>update({title:v})} className="text-lg font-bold text-slate-800 mb-1.5 shrink-0" />
@@ -353,19 +408,24 @@
                 { src: null, title: "Feature 02", desc: "Short description." },
                 { src: null, title: "Feature 03", desc: "Short description." }
             ]},
-            render: ({ data, update }) => (
+            render: ({ data, update, onToast, imageOpt }) => {
+                // Normalize legacy data.images to data.items format
+                const items = data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []);
+                const updateItems = (newItems) => update({ items: newItems, images: undefined });
+                
+                return (
                 <div className="px-8 py-1.5 grid grid-cols-3 gap-x-3 gap-y-2">
-                    {(data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : [])).map((item, i) => (
+                    {items.map((item, i) => (
                         <div key={i} className="flex flex-col group relative">
                             <div className="aspect-[3/2] bg-slate-100 rounded-sm overflow-hidden border mb-1 relative">
                                 <EditableImage src={item.src} onUpdate={v=>{
-                                    const n = [...(data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []))];
+                                    const n = [...items];
                                     n[i] = {...n[i], src: v};
-                                    update({items: n});
-                                }} maxSize={750} quality={0.70} />
+                                    updateItems(n);
+                                }} maxSize={imageOpt.maxSize} quality={imageOpt.quality} onToast={onToast} />
                                 <button onClick={()=>{
-                                    const n = (data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : [])).filter((_,x)=>x!==i);
-                                    update({items: n});
+                                    const n = items.filter((_,x)=>x!==i);
+                                    updateItems(n);
                                 }} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity no-print"><Icon name="close" size={12}/></button>
                             </div>
                             
@@ -373,9 +433,9 @@
                                 <EditableText 
                                     value={item.title || ""} 
                                     onChange={v=>{
-                                        const n = [...(data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []))];
+                                        const n = [...items];
                                         n[i] = {...n[i], title: v};
-                                        update({items: n});
+                                        updateItems(n);
                                     }} 
                                     className="font-bold text-slate-800 text-sm mb-0.5"
                                     placeholder="Title"
@@ -383,9 +443,9 @@
                                 <EditableText 
                                     value={item.desc || ""} 
                                     onChange={v=>{
-                                        const n = [...(data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []))];
+                                        const n = [...items];
                                         n[i] = {...n[i], desc: v};
-                                        update({items: n});
+                                        updateItems(n);
                                     }} 
                                     multiline 
                                     rows={2}
@@ -396,13 +456,13 @@
                         </div>
                     ))}
                     <button onClick={()=>{
-                        const current = data.items || (data.images ? data.images.map(src => ({src, title:"Title", desc:"Desc"})) : []);
-                        update({items: [...current, {src: null, title: "New Item", desc: "Description"}]});
+                        updateItems([...items, {src: null, title: "New Item", desc: "Description"}]);
                     }} className="aspect-[3/2] border-2 border-dashed rounded-sm flex items-center justify-center text-slate-300 hover:text-blue-500 hover:border-blue-500 hover:bg-blue-50 transition-all no-print">
                         <Icon name="add" size={24}/>
                     </button>
                 </div>
-            )
+                );
+            }
         },
         text: {
             name: "Text Block",
@@ -418,6 +478,15 @@
 
     const App = () => {
         // --- STATE ---
+        const [toasts, setToasts] = useState([]);
+        const addToast = useCallback((message, type = 'info') => {
+            const id = generateId();
+            setToasts(prev => [...prev, { id, message, type }]);
+        }, []);
+        const removeToast = useCallback((id) => {
+            setToasts(prev => prev.filter(t => t.id !== id));
+        }, []);
+        
         const [pages, setPages] = useState(() => {
             try { 
                 const saved = JSON.parse(localStorage.getItem('cat_v3'));
@@ -437,10 +506,33 @@
         const [selectedPages, setSelectedPages] = useState([]);
         const [draggedPage, setDraggedPage] = useState(null);
 
-        // Auto Save
+        // Global Image Optimization Settings
+        const [imageOpt, setImageOpt] = useState(() => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('img_opt_v1'));
+                if (saved) return saved;
+            } catch {}
+            return { maxSize: 1600, quality: 0.85 };
+        });
+        const saveImageOpt = useCallback((newOpt) => {
+            setImageOpt(newOpt);
+            try { localStorage.setItem('img_opt_v1', JSON.stringify(newOpt)); } catch {}
+        }, []);
+
+        // Debounced Auto Save
+        const saveTimerRef = useRef(null);
         useEffect(() => {
-            const t = setTimeout(() => localStorage.setItem('cat_v3', JSON.stringify(pages)), 1000);
-            return () => clearTimeout(t);
+            if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+            saveTimerRef.current = setTimeout(() => {
+                try {
+                    localStorage.setItem('cat_v3', JSON.stringify(pages));
+                } catch (e) {
+                    console.warn('Auto-save failed:', e);
+                }
+            }, 500);
+            return () => {
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+            };
         }, [pages]);
 
         // Print mode: ensure print-only layout is used
@@ -590,7 +682,12 @@
                             n[activePageIdx] = p;
                             return n;
                         });
+                        addToast('画像を正常に追加しました', 'success');
+                    }).catch(err => {
+                        addToast('画像の処理に失敗しました: ' + (err.message || '不明なエラー'), 'error');
                     });
+                } else {
+                    addToast('画像形式のファイルのみ対応しています', 'warning');
                 }
                 return;
             }
@@ -609,149 +706,174 @@
 
                 const handleExportHTML = useCallback(() => {
                         try {
+                                addToast('HTMLエクスポートを開始します...', 'info');
+                                
                                 const mainElement = document.querySelector('main');
                                 if (!mainElement) {
-                                        alert('エクスポート対象のページが見つかりません');
+                                        addToast('エクスポート対象のページが見つかりません', 'error');
                                         return;
                                 }
 
                                 const pageWrappers = Array.from(mainElement.querySelectorAll('.a4-wrapper'));
                                 if (pageWrappers.length === 0) {
-                                        alert('選択されたページがありません');
+                                        addToast('選択されたページがありません', 'error');
                                         return;
                                 }
 
-                                const processedPages = pageWrappers.map((wrapper) => {
-                                        // 1. Mark originals with unique ID to ensure 1:1 mapping
-                                        const originalInputs = wrapper.querySelectorAll('input, textarea');
-                                        originalInputs.forEach((el, idx) => el.setAttribute('data-export-id', `exp-${idx}`));
+                                const processedPages = pageWrappers.map(processExportPage);
 
-                                        const clone = wrapper.cloneNode(true);
+                                const htmlContent = generateExportHTML(processedPages);
 
-                                        const originalElements = [wrapper, ...wrapper.querySelectorAll('*')];
-                                        const clonedElements = [clone, ...clone.querySelectorAll('*')];
-                                        const styleProps = [
-                                            'width','min-width','max-width','height','min-height','max-height','aspect-ratio','display','position','top','right','bottom','left',
-                                            'flex','flex-basis','flex-grow','flex-shrink','align-items','justify-content','gap','column-gap','row-gap','object-fit',
-                                            'grid-template-columns','grid-template-rows','grid-column','grid-row',
-                                            'padding','padding-left','padding-right','padding-top','padding-bottom',
-                                            'margin','margin-left','margin-right','margin-top','margin-bottom',
-                                            'border-radius','border-width','border-style','border-color','box-shadow',
-                                            'font-family','font-size','line-height','font-weight','letter-spacing','text-transform','text-align',
-                                            'background','background-color','color'
-                                        ];
-
-                                        originalElements.forEach((origEl, idx) => {
-                                            const clonedEl = clonedElements[idx];
-                                            if (!clonedEl) return;
-                                            if (origEl instanceof HTMLInputElement || origEl instanceof HTMLTextAreaElement) return;
-                                            const computed = window.getComputedStyle(origEl);
-                                            styleProps.forEach((prop) => {
-                                                const value = computed.getPropertyValue(prop);
-                                                if (!value) return;
-                                                const trimmed = value.trim();
-                                                if (!trimmed || trimmed === 'auto') return;
-                                                clonedEl.style.setProperty(prop, trimmed);
-                                            });
-                                        });
-
-                                        const all = [clone, ...clone.querySelectorAll('*')];
-                                        all.forEach((el) => {
-                        if (!el || typeof el.className !== 'string') return;
-                        // Do not strip utility classes here; let removeSelectors handle them
-                        const classes = el.className
-                            .split(' ')
-                            .filter((cls) => cls && cls.trim().length > 0);
-                        el.className = classes.join(' ');
-                        if (el.hasAttribute('draggable')) {
-                            el.removeAttribute('draggable');
+                                const blob = new Blob([htmlContent], { type: 'text/html' });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = 'catalog.html';
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                                
+                                addToast('HTMLエクスポートが完了しました', 'success');
+                        } catch (err) {
+                                addToast(`エクスポートに失敗しました: ${err.message}`, 'error');
                         }
-                    });
+                }, []);
 
-                                        const removeSelectors = [
-                                            '.no-print',
-                                            '.screen-only',
-                                            '.block-hover-controls',
-                                            '.drop-zone',
-                                            '.zoom-container-controls',
-                                            '.block-controls',
-                                            '.page-footer',
-                                            'input[type="file"]',
-                                            'button'
-                                        ];
-                                        removeSelectors.forEach((selector) => {
-                                            clone.querySelectorAll(selector).forEach((el) => el.remove());
-                                        });
+                // Helper: Process a single page for export
+                const processExportPage = (wrapper) => {
+                        const originalInputs = wrapper.querySelectorAll('input, textarea');
+                        originalInputs.forEach((el, idx) => el.setAttribute('data-export-id', `exp-${idx}`));
 
-                                        // 2. Process inputs using ID matching
-                                        const inputs = Array.from(clone.querySelectorAll('input, textarea'));
-                                        inputs.forEach((inp) => {
-                                            if (inp.type === 'file') return;
-                                            
-                                            const exportId = inp.getAttribute('data-export-id');
-                                            if (!exportId) return;
+                        const clone = wrapper.cloneNode(true);
+                        cloneStyles(clone, wrapper);
+                        removeExportElements(clone);
+                        processExportInputs(clone, wrapper);
+                        processExportImages(clone);
+                        
+                        originalInputs.forEach(el => el.removeAttribute('data-export-id'));
+                        return clone.outerHTML;
+                };
 
-                                            const target = wrapper.querySelector(`[data-export-id="${exportId}"]`);
-                                            if (!target) return;
+                // Helper: Clone computed styles
+                const cloneStyles = (clone, wrapper) => {
+                        const styleProps = [
+                                'width','min-width','max-width','height','min-height','max-height','aspect-ratio','display','position','top','right','bottom','left',
+                                'flex','flex-basis','flex-grow','flex-shrink','align-items','justify-content','gap','column-gap','row-gap','object-fit',
+                                'grid-template-columns','grid-template-rows','grid-column','grid-row',
+                                'padding','padding-left','padding-right','padding-top','padding-bottom',
+                                'margin','margin-left','margin-right','margin-top','margin-bottom',
+                                'border-radius','border-width','border-style','border-color','box-shadow',
+                                'font-family','font-size','line-height','font-weight','letter-spacing','text-transform','text-align',
+                                'background','background-color','color'
+                        ];
 
-                                            const value = inp.value || inp.textContent || '';
-                                            const styles = window.getComputedStyle(target);
-                                            const span = document.createElement('span');
-                                            span.textContent = value;
-                                            span.className = inp.className || '';
-                                            span.style.display = styles.display === 'inline' ? 'inline-block' : styles.display;
-                                            span.style.fontFamily = styles.fontFamily;
-                                            span.style.fontSize = styles.fontSize;
-                                            span.style.lineHeight = styles.lineHeight;
-                                            span.style.fontWeight = styles.fontWeight;
-                                            span.style.color = styles.color;
-                                            span.style.letterSpacing = styles.letterSpacing;
-                                            span.style.textTransform = styles.textTransform;
-                                            span.style.textAlign = styles.textAlign;
-                                            span.style.whiteSpace = styles.whiteSpace === 'normal' ? 'pre-wrap' : styles.whiteSpace;
-                                            span.style.margin = styles.margin;
-                                            span.style.padding = styles.padding;
-                                            span.style.width = styles.width;
-                                            span.style.minWidth = styles.minWidth;
-                                            span.style.maxWidth = styles.maxWidth;
-                                            span.style.border = 'none';
-                                            span.style.background = 'transparent';
-                                            inp.replaceWith(span);
-                                        });
-                                        
-                                        // Cleanup IDs from originals
-                                        originalInputs.forEach(el => el.removeAttribute('data-export-id'));
-
-                                        const images = clone.querySelectorAll('img');
-                                        images.forEach((img) => {
-                                            const src = img.getAttribute('src');
-                                            if (!src) return;
-                                            
-                                            // Handle EditableImage parent wrapper cleanups
-                                            if (img.parentElement) {
-                                                const parent = img.parentElement;
-                                                // Remove cursor-pointer from parent container to prevent conflicts
-                                                if (parent.classList.contains('cursor-pointer')) {
-                                                    parent.classList.remove('cursor-pointer');
-                                                }
-                                                // Remove the drag overlay div to ensure clicks hit the image
-                                                // EditableImage has an absolute overlay with pointer-events-none, but removing it is safer
-                                                const overlays = parent.querySelectorAll('.absolute.inset-0');
-                                                overlays.forEach(ov => ov.remove());
-                                            }
-
-                                            img.classList.remove('pointer-events-none', 'cursor-pointer');
-                                            // Force cursor style with high priority
-                                            img.style.setProperty('cursor', 'zoom-in', 'important');
-                                            img.style.setProperty('pointer-events', 'auto', 'important');
-                                            img.setAttribute('data-magnify-image', 'true');
-                                            img.setAttribute('onclick', 'openImageMagnifier(event)');
-                                        });
-
-                                        return clone.outerHTML;
+                        const originalElements = [wrapper, ...wrapper.querySelectorAll('*')];
+                        const clonedElements = [clone, ...clone.querySelectorAll('*')];
+                        
+                        originalElements.forEach((origEl, idx) => {
+                                const clonedEl = clonedElements[idx];
+                                if (!clonedEl) return;
+                                if (origEl instanceof HTMLInputElement || origEl instanceof HTMLTextAreaElement) return;
+                                
+                                const computed = window.getComputedStyle(origEl);
+                                styleProps.forEach((prop) => {
+                                        const value = computed.getPropertyValue(prop);
+                                        if (!value) return;
+                                        const trimmed = value.trim();
+                                        if (!trimmed || trimmed === 'auto') return;
+                                        clonedEl.style.setProperty(prop, trimmed);
                                 });
+                        });
 
-                                const htmlContent = `<!DOCTYPE html>
+                        const all = [clone, ...clone.querySelectorAll('*')];
+                        all.forEach((el) => {
+                                if (!el || typeof el.className !== 'string') return;
+                                const classes = el.className.split(' ').filter((cls) => cls && cls.trim().length > 0);
+                                el.className = classes.join(' ');
+                                if (el.hasAttribute('draggable')) {
+                                        el.removeAttribute('draggable');
+                                }
+                        });
+                };
+
+                // Helper: Remove unnecessary elements
+                const removeExportElements = (clone) => {
+                        const removeSelectors = [
+                                '.no-print', '.screen-only', '.block-hover-controls', '.drop-zone',
+                                '.zoom-container-controls', '.block-controls', '.page-footer',
+                                'input[type="file"]', 'button'
+                        ];
+                        removeSelectors.forEach((selector) => {
+                                clone.querySelectorAll(selector).forEach((el) => el.remove());
+                        });
+                };
+
+                // Helper: Process input elements
+                const processExportInputs = (clone, wrapper) => {
+                        const inputs = Array.from(clone.querySelectorAll('input, textarea'));
+                        inputs.forEach((inp) => {
+                                if (inp.type === 'file') return;
+                                
+                                const exportId = inp.getAttribute('data-export-id');
+                                if (!exportId) return;
+
+                                const target = wrapper.querySelector(`[data-export-id="${exportId}"]`);
+                                if (!target) return;
+
+                                const value = inp.value || inp.textContent || '';
+                                const styles = window.getComputedStyle(target);
+                                const span = document.createElement('span');
+                                span.textContent = value;
+                                span.className = inp.className || '';
+                                span.style.display = styles.display === 'inline' ? 'inline-block' : styles.display;
+                                span.style.fontFamily = styles.fontFamily;
+                                span.style.fontSize = styles.fontSize;
+                                span.style.lineHeight = styles.lineHeight;
+                                span.style.fontWeight = styles.fontWeight;
+                                span.style.color = styles.color;
+                                span.style.letterSpacing = styles.letterSpacing;
+                                span.style.textTransform = styles.textTransform;
+                                span.style.textAlign = styles.textAlign;
+                                span.style.whiteSpace = styles.whiteSpace === 'normal' ? 'pre-wrap' : styles.whiteSpace;
+                                span.style.margin = styles.margin;
+                                span.style.padding = styles.padding;
+                                span.style.width = styles.width;
+                                span.style.minWidth = styles.minWidth;
+                                span.style.maxWidth = styles.maxWidth;
+                                span.style.border = 'none';
+                                span.style.background = 'transparent';
+                                inp.replaceWith(span);
+                        });
+                };
+
+                // Helper: Process image elements
+                const processExportImages = (clone) => {
+                        const images = clone.querySelectorAll('img');
+                        images.forEach((img) => {
+                                const src = img.getAttribute('src');
+                                if (!src) return;
+                                
+                                if (img.parentElement) {
+                                        const parent = img.parentElement;
+                                        if (parent.classList.contains('cursor-pointer')) {
+                                                parent.classList.remove('cursor-pointer');
+                                        }
+                                        const overlays = parent.querySelectorAll('.absolute.inset-0');
+                                        overlays.forEach(ov => ov.remove());
+                                }
+
+                                img.classList.remove('pointer-events-none', 'cursor-pointer');
+                                img.style.setProperty('cursor', 'zoom-in', 'important');
+                                img.style.setProperty('pointer-events', 'auto', 'important');
+                                img.setAttribute('data-magnify-image', 'true');
+                                img.setAttribute('onclick', 'openImageMagnifier(event)');
+                        });
+                };
+
+                // Helper: Generate final HTML template
+                const generateExportHTML = (processedPages) => {
+                        return `<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8" />
@@ -785,8 +907,6 @@
         @media (max-width: 900px) {
             .a4-wrapper { width: min(100%, 794px); }
         }
-
-
     </style>
 </head>
 <body>
@@ -818,37 +938,12 @@
             if (!modal) return;
             modal.classList.remove('active');
         }
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeMagnifier();
-        });
-
-        const magnifierModal = document.getElementById('magnifier-modal');
-        if (magnifierModal) {
-            magnifierModal.addEventListener('click', (event) => {
-                if (event.target.id === 'magnifier-modal' || event.target.classList.contains('magnifier-close')) {
-                    closeMagnifier();
-                }
-            });
-        }
     <\/script>
 </body>
 </html>`;
+                };
 
-                                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-                                const url = URL.createObjectURL(blob);
-                                const link = document.createElement('a');
-                                link.href = url;
-                                link.download = `catalog-export-${new Date().toISOString().slice(0, 10)}.html`;
-                                document.body.appendChild(link);
-                                link.click();
-                                document.body.removeChild(link);
-                                URL.revokeObjectURL(url);
-                        } catch (error) {
-                                console.error('HTML export failed:', error);
-                                alert('HTMLエクスポート中にエラーが発生しました');
-                        }
-                }, []);
+
 
         const activePage = pages[activePageIdx] || pages[0];
 
@@ -997,9 +1092,47 @@
                         <button onClick={()=>window.print()} className="w-full py-2 bg-brand-dark text-white rounded shadow hover:bg-slate-800 font-bold text-sm flex items-center justify-center gap-2">
                             <Icon name="print"/> Export PDF
                         </button>
-                        <div className="text-[9px] text-slate-400 text-center pt-2 border-t">
-                            <Icon name="image" size={12} className="inline"/> 画像最適化: Hero 1600px/85% | Gallery 750px/70% | Split 1000px/75%
-                        </div>
+                        
+                        {/* Image Optimization Settings */}
+                        <details className="text-[9px] text-slate-400 pt-2 border-t">
+                            <summary className="cursor-pointer hover:text-slate-600 flex items-center gap-1">
+                                <Icon name="tune" size={12}/> 画像最適化設定
+                            </summary>
+                            <div className="mt-2 space-y-2 p-2 bg-white rounded border">
+                                <div>
+                                    <label className="block text-slate-600 mb-1">最大幅 (px)</label>
+                                    <input 
+                                        type="range" 
+                                        min="500" 
+                                        max="3000" 
+                                        step="100"
+                                        value={imageOpt.maxSize}
+                                        onChange={e => saveImageOpt({...imageOpt, maxSize: Number(e.target.value)})}
+                                        className="w-full"
+                                    />
+                                    <div className="text-right text-slate-500">{imageOpt.maxSize}px</div>
+                                </div>
+                                <div>
+                                    <label className="block text-slate-600 mb-1">品質</label>
+                                    <input 
+                                        type="range" 
+                                        min="0.1" 
+                                        max="1.0" 
+                                        step="0.05"
+                                        value={imageOpt.quality}
+                                        onChange={e => saveImageOpt({...imageOpt, quality: Number(e.target.value)})}
+                                        className="w-full"
+                                    />
+                                    <div className="text-right text-slate-500">{Math.round(imageOpt.quality * 100)}%</div>
+                                </div>
+                                <button 
+                                    onClick={() => saveImageOpt({ maxSize: 1600, quality: 0.85 })}
+                                    className="w-full py-1 text-xs text-blue-500 hover:text-blue-700 border border-blue-200 rounded"
+                                >
+                                    リセット
+                                </button>
+                            </div>
+                        </details>
                     </div>
                 </aside>
 
@@ -1022,7 +1155,7 @@
                                                         setMagnifier({ active: true, x: e.clientX, y: e.clientY, imgSrc: img.src });
                                                     }
                                                 }}>
-                                                <Def.render data={block.data} update={() => {}} />
+                                                <Def.render data={block.data} update={() => {}} onToast={addToast} imageOpt={imageOpt} />
                                             </div>
                                         );
                                     })}
@@ -1067,7 +1200,7 @@
                                         onDrop={e => handleDrop(e, i)}
                                         className={`block-wrapper relative group bg-white ${dragOverBlock === i ? 'border-t-4 border-t-blue-500' : ''}`}
                                     >
-                                        <Def.render data={block.data} update={(d) => updateBlock(activePageIdx, block.id, d)} />
+                                        <Def.render data={block.data} update={(d) => updateBlock(activePageIdx, block.id, d)} onToast={addToast} imageOpt={imageOpt} />
                                         
                                         {/* Block Controls (Hover) */}
                                         <div className="block-hover-controls absolute -left-10 top-0 bottom-0 w-10 flex flex-col items-center justify-center gap-1 pr-2">
@@ -1105,6 +1238,25 @@
                         <span className="text-xs font-mono font-bold w-12 text-center">{Math.round(zoom * 100)}%</span>
                         <button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))} className="hover:text-blue-600"><Icon name="add"/></button>
                     </div>
+
+                    {/* Toast Notifications */}
+                    <div className="fixed top-6 right-6 z-[9999] flex flex-col gap-2 no-print">
+                        {toasts.map(toast => (
+                            <div 
+                                key={toast.id}
+                                className={`
+                                    flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium min-w-[280px] max-w-[400px]
+                                    animate-[slideIn_0.3s_ease-out]
+                                    ${toast.type === 'success' ? 'bg-emerald-500' : toast.type === 'error' ? 'bg-red-500' : toast.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'}
+                                `}
+                                onClick={() => removeToast(toast.id)}
+                            >
+                                <Icon name={toast.type === 'success' ? 'check_circle' : toast.type === 'error' ? 'error' : toast.type === 'warning' ? 'warning' : 'info'} size={18} />
+                                <span className="flex-1">{toast.message}</span>
+                                <button className="opacity-70 hover:opacity-100"><Icon name="close" size={16} /></button>
+                            </div>
+                        ))}
+                    </div>
                 </main>
                 )}
 
@@ -1120,7 +1272,7 @@
                                             if (!Def) return null;
                                             return (
                                                 <div key={block.id} className="block-wrapper relative bg-white">
-                                                    <Def.render data={block.data} update={() => {}} />
+                                                    <Def.render data={block.data} update={() => {}} onToast={addToast} />
                                                 </div>
                                             );
                                         })}
